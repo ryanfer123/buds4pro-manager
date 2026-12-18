@@ -34,6 +34,17 @@ enum PreviewRenderer {
                 charging.status.noiseControlMode = .off
                 render(MenuPopoverView(bluetooth: charging) {},
                        name: "charging-\(suffix)", appearance: appearance, into: directory)
+
+                // No cached case percentage, unknown right battery, and a low left
+                // battery. Start with fresh state so enterDemoMode's sample case
+                // level cannot accidentally turn "No reading" into "Last reported".
+                let partial = BluetoothManager()
+                partial.enterDemoMode()
+                partial.status = BudsStatus()
+                partial.status.pro.modelID = 359
+                partial.status.updatePower(left: 12, right: 255, placement: 0x10, caseLevel: 255, flags: 0)
+                render(MenuPopoverView(bluetooth: partial) {},
+                       name: "partial-battery-\(suffix)", appearance: appearance, into: directory)
             }
             render(DashboardView(bluetooth: bluetooth).modifier(PanelChrome()),
                    name: "dashboard-\(suffix)", appearance: appearance, into: directory)
