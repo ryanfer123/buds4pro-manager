@@ -50,6 +50,7 @@ swiftc -parse-as-library \
   Sources/Views/FindMyEarbudsView.swift \
   Sources/Views/AboutView.swift \
   Sources/Views/PopoverView.swift \
+  Sources/App/ConnectionAutoLaunch.swift \
   Sources/App/LaunchAtLogin.swift \
   Sources/App/MenuBarPreferences.swift \
   Sources/App/StatusBarController.swift \
@@ -63,6 +64,15 @@ echo "Creating app bundle..."
 mkdir -p "$APP_BUNDLE"
 mkdir -p "$APP_BUNDLE/Contents/MacOS"
 mkdir -p "$APP_BUNDLE/Contents/Resources"
+mkdir -p "$APP_BUNDLE/Contents/Library/LaunchAgents"
+swiftc -parse-as-library -module-cache-path "$PWD/.build/cache" -O \
+  -target arm64-apple-macosx14.0 -sdk "$SDK_PATH" -framework AppKit -framework CoreAudio \
+  Sources/Models/BudsModel.swift Sources/Models/NoiseControlMode.swift \
+  Sources/Models/BudsLaunchPolicy.swift Sources/Watcher/BudsPanelWatcher.swift \
+  -o "$APP_BUNDLE/Contents/MacOS/BudsPanelWatcher"
+agent_plist=Sources/Watcher/local.ryanfernandes.budspanel.watcher.plist
+plutil -lint "$agent_plist"
+cp "$agent_plist" "$APP_BUNDLE/Contents/Library/LaunchAgents/"
 
 mv -f "$APP_NAME" "$APP_BUNDLE/Contents/MacOS/"
 cp Sources/Resources/Info.plist "$APP_BUNDLE/Contents/"
@@ -86,6 +96,8 @@ identity="${CODE_SIGN_IDENTITY:--}"
 if [[ "$identity" == "-" ]]; then
   echo "Local ad-hoc signing. A changed build may require Bluetooth consent again."
 fi
+codesign --force --sign "$identity" --identifier local.ryanfernandes.budspanel.watcher \
+  "$APP_BUNDLE/Contents/MacOS/BudsPanelWatcher"
 codesign --force --sign "$identity" --identifier local.ryanfernandes.budspanel "$APP_BUNDLE"
 codesign --verify --strict --verbose "$APP_BUNDLE"
 if [[ -e "$APP_NAME.app" ]]; then

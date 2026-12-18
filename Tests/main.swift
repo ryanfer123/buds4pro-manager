@@ -111,3 +111,18 @@ precondition(alerts.evaluate([battery(.left, 14), battery(.right, 15)]).isEmpty)
 precondition(alerts.evaluate([battery(.left, 20, true)]).isEmpty)
 precondition(alerts.evaluate([battery(.left, 15), battery(.chargingCase, 10)]).map(\.part) == [.left, .chargingCase])
 print("PASS · low-battery threshold, charging suppression, and per-device deduplication")
+
+var launch = BudsLaunchPolicy()
+precondition(!launch.shouldLaunch(detected: true, appRunning: false))
+precondition(!launch.shouldLaunch(detected: nil, appRunning: false))
+precondition(!launch.shouldLaunch(detected: true, appRunning: false))
+precondition(launch.shouldLaunch(detected: true, appRunning: false))
+precondition(!launch.shouldLaunch(detected: true, appRunning: false)) // user quit while connected
+precondition(!launch.shouldLaunch(detected: false, appRunning: false))
+precondition(!launch.shouldLaunch(detected: true, appRunning: false)) // one noisy miss
+precondition(!launch.shouldLaunch(detected: false, appRunning: false))
+precondition(!launch.shouldLaunch(detected: false, appRunning: false))
+precondition(!launch.shouldLaunch(detected: true, appRunning: true))
+precondition(!launch.shouldLaunch(detected: true, appRunning: true))
+precondition(!launch.shouldLaunch(detected: true, appRunning: false))
+print("PASS · auto-launch debounce, one launch per connection, and no duplicate launch")

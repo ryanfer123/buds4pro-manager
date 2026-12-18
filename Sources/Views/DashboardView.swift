@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct DashboardView: View {
@@ -11,6 +12,8 @@ struct DashboardView: View {
     var onBack: () -> Void = {}
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var batteryAlerts = LowBatteryAlerts.shared
+    @State private var connectionLaunch = ConnectionAutoLaunch.Status.off
+    @State private var connectionLaunchError = false
     @State private var menuBarDisplay = MenuBarPreferences.display
     @State private var hidesWhenDisconnected = MenuBarPreferences.hidesWhenDisconnected
 
@@ -40,6 +43,10 @@ struct DashboardView: View {
             .padding(.vertical, 10)
             .padding(.horizontal, 13)
             .frame(width: DetailLayout.width)
+            .onAppear { connectionLaunch = ConnectionAutoLaunch.status }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                connectionLaunch = ConnectionAutoLaunch.status
+            }
         }
     }
 
@@ -119,6 +126,28 @@ struct DashboardView: View {
         }
         if batteryAlerts.permissionDenied {
             GlassFootnote(text: "Allow BudsPanel in System Settings → Notifications, then try again.")
+        }
+        row("Open when Buds connect",
+            subtitle: "Uses a macOS background item",
+            icon: "earbuds", color: .blue) {
+            Toggle("Open when Buds connect", isOn: Binding(
+                get: { connectionLaunch == .on || connectionLaunch == .needsApproval },
+                set: { enabled in
+                    connectionLaunchError = false
+                    do { try ConnectionAutoLaunch.set(enabled) }
+                    catch { connectionLaunchError = true }
+                    connectionLaunch = ConnectionAutoLaunch.status
+                }
+            ))
+            .labelsHidden().toggleStyle(PanelSwitch()).controlSize(.small)
+        }
+        if connectionLaunch == .needsApproval {
+            GlassFootnote(text: "Allow BudsPanel in Login Items & Extensions to finish setup.")
+            GlassActionButton(title: "Open Login Items", prominent: false) {
+                ConnectionAutoLaunch.openSettings()
+            }
+        } else if connectionLaunchError {
+            GlassFootnote(text: "Couldn’t change the background item. Open BudsPanel from Applications and try again.")
         }
         row("Launch at login", icon: "power", color: .gray) {
             Toggle("", isOn: Binding(

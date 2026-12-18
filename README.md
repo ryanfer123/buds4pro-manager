@@ -29,6 +29,10 @@ For everyday use, quit BudsPanel and move the built app to your Applications fol
 2. Open BudsPanel and choose **Allow Bluetooth** if prompted. If access was denied, enable BudsPanel under **System Settings → Privacy & Security → Bluetooth**.
 3. Click the menu bar earbuds to see the panel. Right-click or Control-click for a menu of listening modes and EQ presets. **All settings** includes startup, menu bar and device options.
 
+### Open when Buds connect
+
+In **All settings**, turn on **Open when Buds connect**, then allow BudsPanel under **System Settings → General → Login Items & Extensions** if macOS asks. It is off by default and is separate from **Launch at login**. The background item watches the Mac’s local Bluetooth audio device list and opens BudsPanel once when it sees the Buds4 Pro; it does not pair the earbuds or switch the audio output. If you quit while they are connected, the item waits for a disconnect and a new connection before opening the app again. A name that no longer contains the model may not be recognized.
+
 ### Bluetooth permission on macOS
 
 An unchanged authorized copy normally reconnects without asking again. The default local build uses an ad-hoc signature. Rebuilding can change its code identity, so macOS may ask again even with the same name. BudsPanel checks authorization before starting the manager. Undecided access waits for an explicit click. A denied request leads to settings.

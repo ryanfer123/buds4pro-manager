@@ -1,0 +1,90 @@
+import AppKit
+import CoreAudio
+
+@MainActor
+@main
+enum BudsPanelWatcher {
+    private static let appID = "local.ryanfernandes.budspanel"
+    private static var policy = BudsLaunchPolicy()
+
+    static func main() {
+        // Read-only smoke test; does not open the app or register a service.
+        if CommandLine.arguments.contains("--check") {
+            switch available() {
+            case true?: print("Buds4 Pro Bluetooth audio device detected")
+            case false?: print("No connected Buds4 Pro audio device detected")
+            case nil: print("Audio device inventory unavailable")
+            }
+            return
+        }
+        let bundle = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        guard Bundle(url: bundle)?.bundleIdentifier == appID else { return }
+
+        func sample() {
+            let running = !NSRunningApplication.runningApplications(withBundleIdentifier: appID).isEmpty
+            guard policy.shouldLaunch(detected: available(), appRunning: running) else { return }
+            let config = NSWorkspace.OpenConfiguration()
+            config.activates = false
+            NSWorkspace.shared.openApplication(at: bundle, configuration: config) { _, error in
+                if error != nil { NSLog("BudsPanel watcher: could not open BudsPanel") }
+            }
+        }
+
+        sample()
+        let timer = Timer(timeInterval: 4, repeats: true) { _ in
+            MainActor.assumeIsolated { sample() }
+        }
+        timer.tolerance = 1
+        RunLoop.main.add(timer, forMode: .common)
+        RunLoop.main.run()
+    }
+
+    /// Use only Core Audio's local inventory. Unlike a Bluetooth scan this
+    /// needs no new Bluetooth consent, discovery or audio route changes.
+    private static func available() -> Bool? {
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        var property = address(kAudioHardwarePropertyDevices)
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(system, &property, 0, nil, &size) == noErr else { return nil }
+        guard size > 0 else { return false }
+        let stride = MemoryLayout<AudioDeviceID>.stride
+        guard Int(size).isMultiple(of: stride) else { return nil }
+        var ids = [AudioDeviceID](repeating: 0, count: Int(size) / stride)
+        guard ids.withUnsafeMutableBytes({ buffer -> OSStatus in
+            guard let data = buffer.baseAddress else { return kAudioHardwareBadPropertySizeError }
+            return AudioObjectGetPropertyData(system, &property, 0, nil, &size, data)
+        }) == noErr else { return nil }
+        return ids.contains { id in
+            guard let transport = uint32(id, kAudioDevicePropertyTransportType),
+                  transport == kAudioDeviceTransportTypeBluetooth || transport == kAudioDeviceTransportTypeBluetoothLE,
+                  uint32(id, kAudioDevicePropertyDeviceIsAlive) == 1,
+                  let name = deviceName(id), BudsModel.detect(from: name) == .buds4Pro else { return false }
+
+            var outputs = address(kAudioDevicePropertyStreams, scope: kAudioDevicePropertyScopeOutput)
+            var outputSize: UInt32 = 0
+            return AudioObjectGetPropertyDataSize(id, &outputs, 0, nil, &outputSize) == noErr && outputSize > 0
+        }
+    }
+
+    private static func deviceName(_ id: AudioDeviceID) -> String? {
+        var selector = address(kAudioObjectPropertyName)
+        var value: Unmanaged<CFString>?
+        var size = UInt32(MemoryLayout.size(ofValue: value))
+        guard AudioObjectGetPropertyData(id, &selector, 0, nil, &size, &value) == noErr else { return nil }
+        return value?.takeRetainedValue() as String?
+    }
+
+    private static func uint32(_ id: AudioDeviceID, _ field: AudioObjectPropertySelector) -> UInt32? {
+        var selector = address(field)
+        var value: UInt32 = 0
+        var size = UInt32(MemoryLayout.size(ofValue: value))
+        guard AudioObjectGetPropertyData(id, &selector, 0, nil, &size, &value) == noErr else { return nil }
+        return value
+    }
+
+    private static func address(_ selector: AudioObjectPropertySelector,
+                                scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
+    }
+}
