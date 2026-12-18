@@ -143,28 +143,28 @@ struct MenuPopoverView: View {
     }
 
     private var refreshButton: some View {
-        let title: LocalizedStringKey = switch refreshFeedback {
-        case .ready: "Refresh"
-        case .requested: "Requested"
-        case .unavailable: "Request unavailable"
-        }
-        let symbol = switch refreshFeedback {
-        case .ready: "arrow.clockwise"
-        case .requested: "arrow.up.circle"
-        case .unavailable: "exclamationmark.circle"
-        }
-        return Button {
-            guard refreshFeedback == .ready else { return }
-            // Success means the request was sent, not that a fresh value arrived.
-            refreshFeedback = bluetooth.requestStatusUpdate() ? .requested : .unavailable
-        } label: {
-            Label(title, systemImage: symbol)
-                .font(.caption.weight(.medium)).padding(.horizontal, 5).frame(minHeight: 24)
-                .contentShape(Rectangle())
-        }.buttonStyle(.plain).foregroundStyle(refreshFeedback == .ready ? tint : Color.secondary)
-            .disabled(refreshFeedback != .ready)
-            .accessibilityLabel(refreshFeedback == .ready ? Text("Refresh battery and settings once") : Text(title))
-            .help("Battery updates automatically. Request one reading now if it looks stuck.")
+        Group {
+            if refreshFeedback == .ready {
+                Button {
+                    guard refreshFeedback == .ready else { return }
+                    // Sent is not an acknowledgement or a promise of a new reading.
+                    refreshFeedback = bluetooth.requestStatusUpdate() ? .requested : .unavailable
+                } label: {
+                    Label("Refresh", systemImage: "arrow.clockwise")
+                        .padding(.horizontal, 5).frame(minHeight: 24).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).foregroundStyle(tint)
+                .accessibilityLabel("Refresh battery and settings once")
+                .help("Battery updates automatically. Request one reading now if it looks stuck.")
+            } else {
+                // Feedback is a status, not a disabled, low-contrast control.
+                let sent = refreshFeedback == .requested
+                Label(sent ? "Requested" : "Not sent", systemImage: sent ? "arrow.up.circle" : "exclamationmark.circle")
+                    .padding(.horizontal, 5).frame(minHeight: 24)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(sent ? Text("Battery refresh requested") : Text("Battery refresh could not be sent"))
+            }
+        }.font(.caption.weight(.medium))
     }
 
     private func placement(_ value: BudsStatus.Placement) -> String {
