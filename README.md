@@ -5,11 +5,11 @@
 A native macOS menu bar controller for the Samsung Galaxy Buds4 Pro (SM-R640). Change noise control, adjust the nine-band equalizer and check both earbuds without leaving the Mac. MyBuds talks to already-paired earbuds over Bluetooth. macOS handles audio and calls.
 
 <p align="center">
-  <img src="Docs/MyBuds-Quick.png" width="330" alt="Noise control, ANC strength, batteries and quick actions in dark mode">
-  <img src="Docs/MyBuds-Equalizer.png" width="365" alt="Nine-band equalizer in light mode">
+  <img src="Docs/MyBuds-Quick.png" width="43%" alt="Noise control, ANC strength, batteries and quick actions in dark mode">
+  <img src="Docs/MyBuds-Equalizer-Dark.png" width="50%" alt="Nine-band equalizer with the Bass Boost curve in dark mode">
 </p>
 
-*Current MyBuds source previews: menu bar controls (left) and the nine-band equalizer (right). These renders use sample device data and the repository’s original artwork. Some Liquid Glass effects appear only in a live window.*
+*Menu bar controls (left) and nine-band EQ (right). These previews use sample device data and original project artwork. Some Liquid Glass effects appear only in a live window.* [See the equalizer in light mode.](Docs/MyBuds-Equalizer.png)
 
 [Build MyBuds](#build-and-open) · [Open when Buds connect](#open-when-buds-connect) · [See what works](#what-works)
 
