@@ -9,7 +9,19 @@ A native macOS menu bar controller for the Samsung Galaxy Buds4 Pro (SM-R640). C
   <img src="Docs/MyBuds-Equalizer.png" width="365" alt="Nine-band equalizer in light mode">
 </p>
 
-The previews use simulated device data. Some Liquid Glass effects render only in a live window.
+*Current MyBuds source previews: menu bar controls (left) and the nine-band equalizer (right). These renders use sample device data and the repository’s original artwork. Some Liquid Glass effects appear only in a live window.*
+
+[Build MyBuds](#build-and-open) · [Open when Buds connect](#open-when-buds-connect) · [See what works](#what-works)
+
+<details>
+<summary>See battery charging and device information</summary>
+
+<p align="center">
+  <img src="Docs/MyBuds-Charging.png" width="310" alt="Battery panel showing the left earbud, right earbud and case charging, with automatic updates and a manual refresh button">
+  <img src="Docs/MyBuds-About.png" width="350" alt="MyBuds About screen: creator credit, Samsung non-affiliation, earbud firmware and update guide">
+</p>
+
+</details>
 
 ## Build and open
 
@@ -33,6 +45,8 @@ For everyday use, quit MyBuds and move the built app to your Applications folder
 
 Quit the old app, then replace `BudsPanel.app` in Applications with `MyBuds.app`. Don’t keep both copies installed. The bundle ID, signing IDs, preference keys, and background-service label stay the same so settings and existing automation references can carry over. An ad-hoc rebuild can still trigger a new Bluetooth prompt. If a saved **Open App** action or Login Item points at the old filename, reselect **MyBuds** after replacing it.
 
+<a id="open-on-connection"></a>
+
 ### Open when Buds connect
 
 On **macOS 26 Tahoe or later**, use Apple’s Shortcuts app. Open the MyBuds menu and choose **Open on connection…** when disconnected, or **All settings → Open on connection** when connected. The guide opens Shortcuts; you choose the paired earbuds and create the automation on that Mac.
@@ -41,6 +55,10 @@ On **macOS 26 Tahoe or later**, use Apple’s Shortcuts app. Open the MyBuds men
 2. Search the action library for **Bluetooth**. Add **Bluetooth** under **Automation**, not **Set Bluetooth**.
 3. Select only your paired Galaxy Buds and set the trigger to **Connected**. Expand the trigger and leave **Enabled** on and **Confirm Before Run** off, then close the editor.
 4. Quit MyBuds, then disconnect and reconnect the earbuds to test. To turn it off, disable the automation in Shortcuts.
+
+<p align="center">
+  <img src="Docs/MyBuds-Shortcuts.png" width="440" alt="MyBuds Open on connection guide showing the four steps to create and test a Bluetooth Shortcut">
+</p>
 
 [Apple’s Shortcuts automation guide](https://support.apple.com/guide/shortcuts-mac/add-automations-apdfbdbd7123/mac) has more details. This feature is separate from **Launch at login**, which does not wait for your earbuds.
 
