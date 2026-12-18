@@ -72,6 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // AirPods-style "Connected" card rather than the whole panel; clicking
         // it (or the menu-bar icon) opens the panel.
         bluetooth.onAutoConnected = { [weak controller] in controller?.showConnectToast() }
+        bluetooth.onPowerStatus = { LowBatteryAlerts.shared.receive($0) }
         // Prime permission and auto-connect to an already-connected Galaxy Buds.
         bluetooth.startAutoConnect()
 

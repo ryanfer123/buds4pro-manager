@@ -99,3 +99,15 @@ precondition(!refresh.shouldPoll(at: start + .seconds(55), docked: false))
 precondition(refresh.shouldPoll(at: start + .seconds(99), docked: false))
 precondition(BatteryRefreshSchedule().shouldPoll(at: start, docked: false))
 print("PASS · battery fallback timing, fresh pushes, manual request, and session reset")
+
+var alerts = LowBatteryAlertPolicy()
+func battery(_ part: LowBatteryAlertPolicy.Part, _ percent: Int, _ charging: Bool = false) -> LowBatteryAlertPolicy.Reading {
+    .init(part: part, percent: percent, charging: charging)
+}
+precondition(alerts.evaluate([battery(.left, 16), battery(.right, 0), battery(.chargingCase, 12, true)]).isEmpty)
+precondition(alerts.evaluate([battery(.left, 15), battery(.right, 5)]).map(\.part) == [.left, .right])
+precondition(alerts.evaluate([battery(.left, 0), battery(.right, 18), battery(.chargingCase, 101)]).isEmpty)
+precondition(alerts.evaluate([battery(.left, 14), battery(.right, 15)]).isEmpty)
+precondition(alerts.evaluate([battery(.left, 20, true)]).isEmpty)
+precondition(alerts.evaluate([battery(.left, 15), battery(.chargingCase, 10)]).map(\.part) == [.left, .chargingCase])
+print("PASS · low-battery threshold, charging suppression, and per-device deduplication")

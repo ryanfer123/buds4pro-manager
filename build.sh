@@ -16,12 +16,14 @@ swiftc -parse-as-library \
   -target arm64-apple-macosx14.0 \
   -sdk "$SDK_PATH" \
   -framework IOBluetooth \
+  -framework UserNotifications \
   -framework CoreBluetooth \
   -framework ServiceManagement \
   -framework AppKit \
   -framework SwiftUI \
   Sources/Models/BudsModel.swift \
   Sources/Models/LevelScale.swift \
+  Sources/Models/LowBatteryAlertPolicy.swift \
   Sources/Models/R640.swift \
   Sources/Models/BudsStatus.swift \
   Sources/Models/NoiseControlMode.swift \
@@ -51,6 +53,7 @@ swiftc -parse-as-library \
   Sources/App/LaunchAtLogin.swift \
   Sources/App/MenuBarPreferences.swift \
   Sources/App/StatusBarController.swift \
+  Sources/App/LowBatteryAlerts.swift \
   Sources/App/AppDelegate.swift \
   Sources/App/BudsApp.swift \
   -o "$APP_NAME"

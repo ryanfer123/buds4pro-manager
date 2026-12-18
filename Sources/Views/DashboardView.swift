@@ -10,6 +10,7 @@ struct DashboardView: View {
     @State private var showAbout = false
     var onBack: () -> Void = {}
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
+    @State private var batteryAlerts = LowBatteryAlerts.shared
     @State private var menuBarDisplay = MenuBarPreferences.display
     @State private var hidesWhenDisconnected = MenuBarPreferences.hidesWhenDisconnected
 
@@ -105,6 +106,19 @@ struct DashboardView: View {
                 set: { hidesWhenDisconnected = $0; MenuBarPreferences.hidesWhenDisconnected = $0 }
             ))
             .labelsHidden().toggleStyle(PanelSwitch()).controlSize(.small)
+        }
+        row("Low battery alerts",
+            subtitle: "At 15% or less, if not charging",
+            icon: "battery.25percent", color: .orange) {
+            Toggle("Low battery alerts", isOn: Binding(
+                get: { batteryAlerts.enabled },
+                set: { batteryAlerts.setEnabled($0) }
+            ))
+            .labelsHidden().toggleStyle(PanelSwitch()).controlSize(.small)
+            .disabled(batteryAlerts.isRequestingPermission)
+        }
+        if batteryAlerts.permissionDenied {
+            GlassFootnote(text: "Allow BudsPanel in System Settings → Notifications, then try again.")
         }
         row("Launch at login", icon: "power", color: .gray) {
             Toggle("", isOn: Binding(

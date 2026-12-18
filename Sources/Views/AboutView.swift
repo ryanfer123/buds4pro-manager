@@ -38,6 +38,14 @@ struct AboutView: View {
         GlassSection(title: "Device") {
             infoRow("Model", value: bluetooth.connectedModel?.rawValue ?? "Galaxy Buds")
             infoRow("Software version", value: status.softwareVersion.isEmpty ? "—" : status.softwareVersion)
+            GlassFootnote(text: "Use your Galaxy phone to check for and install earbud updates.")
+            if let guide = URL(string: "https://www.samsung.com/in/support/mobile-devices/update-samsung-galaxy-buds-software/") {
+                Link("Samsung’s firmware update guide", destination: guide)
+                    .font(.system(size: 12))
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 5)
+                    .help("Open Samsung Support in your browser")
+            }
             infoRow("Model number", value: "SM-R640")
             infoRow("Finish", value: status.deviceColor.displayName)
             GlassToggleRow(title: "Seamless earbud connection", subtitle: "Allow other paired devices to connect", isOn: status.seamlessConnectionEnabled) {

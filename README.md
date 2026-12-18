@@ -45,6 +45,7 @@ For repeat builds, pass an existing, consistent Apple code-signing identity. Set
 | App presets | In EQ, choose a running app and a preset. While that app is in front, the preset affects all Mac audio. The previous preset is restored on leaving unless manually changed. An abrupt disconnection can leave the last preset active. |
 | Earbud controls | Pinch, hold, swipe, left and right assignments, noise cycles and auto-pause. Assistant and app actions depend on host support. |
 | Motion | Start a local 60-second preview of relative rotation, recenter or stop. Leaving the page stops the stream. No motion history is saved. |
+| Low battery alerts | Optional macOS notifications for fresh, noncharging earbud or case readings at 15% or less. Enable in **All settings**. No alerts for last-reported case levels. |
 | Utilities | Local finder, fit test and firmware version. Remove both earbuds before using the finder. Its sound stops on exit or after 15 seconds. |
 
 ## Compatibility and limits
@@ -54,7 +55,9 @@ Development and device testing focused on SM-R640 firmware R640XXU0AZD2. The Mac
 - Dialogue boost and loudness normalization were read back across reconnects. Their audible effect on Mac playback has not been measured.
 - The Buds acknowledged changing the head-tracking flag. The Mac received live orientation data. The spatial switches do not add Samsung's system-wide 360 Audio renderer.
 - Gaming mode and nod or shake shortcuts are experimental. The UI indicates the request. Latency improvements and gesture recognition remain unverified.
-- Adapt Sound is read-only. Samsung's proprietary 24-bit codec, Galaxy Auto Switch, Galaxy AI translation, Samsung Find network and firmware installation are outside this build. See [Samsung's feature and platform notes](https://www.samsung.com/us/audio-sound/galaxy-buds4-pro/).
+- Adapt Sound is read-only. BudsPanel can display the current setting but cannot create or edit the personalized profile.
+- Samsung Seamless Codec (24-bit/96 kHz), Galaxy Auto Switch, and Galaxy AI translation depend on supported Galaxy devices or services. The local ring tool is not the Samsung Find network. See [Samsung's feature and platform notes](https://www.samsung.com/us/audio-sound/galaxy-buds4-pro/).
+- For firmware updates, **All settings → About** shows the installed version and links to [Samsung's update guide](https://www.samsung.com/in/support/mobile-devices/update-samsung-galaxy-buds-software/). BudsPanel does not send firmware updates.
 
 ## Development and privacy
 

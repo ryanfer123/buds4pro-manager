@@ -114,6 +114,8 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     /// Invoked when an auto-connect (triggered by a device connecting) succeeds,
     /// so the UI can surface the panel — an AirPods-like pop-up on connect.
     var onAutoConnected: (@MainActor () -> Void)?
+    /// Called after a device power packet is accepted, never for previews or cached UI values.
+    var onPowerStatus: (@MainActor (BudsStatus) -> Void)?
 
     /// Largest single write the open channel accepts, 0 when disconnected.
     var channelMtu: Int { Int(rfcommChannel?.getMTU() ?? 0) }
@@ -1392,6 +1394,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         status.updatePower(left: payload[1], right: payload[2], placement: payload[5],
                            caseLevel: payload[6], flags: payload[7])
         batteryRefresh.recordStatus(at: .now)
+        onPowerStatus?(status)
     }
 
     private func parseExtendedStatusUpdate(_ p: Data) {
@@ -1402,6 +1405,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         status.pro = pro
         status.updatePower(left: p[2], right: p[3], placement: p[6], caseLevel: p[7], flags: p[43])
         batteryRefresh.recordStatus(at: .now)
+        onPowerStatus?(status)
         status.isCoupled = p[4] == 1
         status.mainConnection = BudsStatus.MainConnection(rawValue: Int(p[5])) ?? .right
         status.deviceColor = pro.modelID == 360 ? .white : pro.modelID == 361 ? .pink : .black
