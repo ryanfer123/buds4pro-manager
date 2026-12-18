@@ -1,0 +1,343 @@
+import AppKit
+import SwiftUI
+
+struct BudsArt: View {
+    var model: Int
+    var body: some View {
+        let color = model == 360 ? "white" : model == 361 ? "apricot" : "black"
+        if let image = NSImage(named: "home_image_bach_" + color) {
+            Image(nsImage: image).resizable().scaledToFit().accessibilityHidden(true)
+        } else {
+            if let art = NSImage(named: "BudsPair") {
+                Image(nsImage: art).resizable().scaledToFit().accessibilityHidden(true)
+            } else { Image(systemName: "headphones").resizable().scaledToFit().padding(12) }
+        }
+    }
+}
+
+struct MenuPopoverView: View {
+    @Bindable var bluetooth: BluetoothManager
+    let openDetail: () -> Void
+    @State private var page: Page?
+    @State private var refreshing = false
+    @Environment(\.colorScheme) var scheme
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    private enum Page { case equalizer, sound, controls, motion, find }
+    private var showsProgress: Bool { bluetooth.isConnecting || bluetooth.access == .checking || bluetooth.access == .awaiting }
+    @Namespace private var modeSelection
+    private var tint: Color { scheme == .dark ? Color(red: 0.44, green: 0.76, blue: 1) : Color(red: 0.08, green: 0.32, blue: 0.82) }
+    private var status: BudsStatus { bluetooth.status }
+    private var oneWorn: Bool { status.isLeftWearing || status.isRightWearing }
+    private var bothWorn: Bool { status.isLeftWearing && status.isRightWearing }
+    private var ink: Color { scheme == .dark ? Color(white: 0.96) : Color(white: 0.13) }
+    private var surface: Color { scheme == .dark ? .white.opacity(0.075) : .white.opacity(0.83) }
+
+    private var connectionCopy: (title: String, body: String, action: String) {
+        switch bluetooth.access {
+        case .ask: return ("Connect your Buds", "Allow Bluetooth so BudsPanel can read battery levels and control your paired earbuds.", "Allow Bluetooth")
+        case .awaiting: return ("Waiting for permission", "Choose Allow in the macOS Bluetooth dialog.", "Waiting…")
+        case .denied: return ("Bluetooth access is off", "Enable BudsPanel in Privacy & Security → Bluetooth.", "Open Privacy Settings")
+        case .poweredOff: return ("Bluetooth is off", "Turn on Bluetooth to connect your Galaxy Buds.", "Bluetooth Settings")
+        case .unavailable: return ("Bluetooth unavailable", "Check your Mac’s Bluetooth settings.", "Bluetooth Settings")
+        case .checking: return ("Checking Bluetooth", "Looking for your paired Galaxy Buds.", "Checking…")
+        case .ready:
+            if bluetooth.isConnecting { return ("Connecting…", "Reading settings from your Galaxy Buds.", "Connecting…") }
+            return ("Galaxy Buds4 Pro", bluetooth.connectionError ?? "Open the case or put your earbuds in, then connect.", "Connect")
+        }
+    }
+
+    private func connect() {
+        if bluetooth.access == .ask { bluetooth.requestAccess(); return }
+        if bluetooth.access == .ready, bluetooth.connectToPairedBuds() { return }
+        let pane = bluetooth.access == .denied ? "com.apple.preference.security?Privacy_Bluetooth" : "com.apple.BluetoothSettings"
+        if let url = URL(string: "x-apple.systempreferences:" + pane) { NSWorkspace.shared.open(url) }
+    }
+
+    var body: some View {
+        Group {
+            if bluetooth.isConnected && status.pro.hasStatus, let page {
+                switch page {
+                case .find: FindMyEarbudsView(bluetooth: bluetooth) { self.page = nil }
+                case .equalizer: EqualizerView(bluetooth: bluetooth) { self.page = nil }
+                case .sound: SoundAncView(bluetooth: bluetooth) { self.page = nil }
+                case .controls: EarbudControlsView(bluetooth: bluetooth) { self.page = nil }
+                case .motion: MotionView(bluetooth: bluetooth) { self.page = nil }
+                }
+            } else {
+                VStack(spacing: 12) {
+                    if bluetooth.isConnected {
+                        header
+                        if let note = bluetooth.feedback {
+                            Text(verbatim: note).font(.caption).foregroundStyle(.secondary)
+                        }
+                        if status.pro.hasStatus {
+                            power
+                            listening
+                            sound
+                            shortcuts
+                        } else {
+                            ProgressView("Reading earbud settings…").padding()
+                        }
+                    } else if bluetooth.handedOffToPhone { handedOff }
+                    else { disconnected }
+                    footer
+                }.padding(16).frame(width: 374)
+            }
+        }
+        .modifier(PanelChrome())
+        .focusEffectDisabled()
+        .onChange(of: bluetooth.isConnected) { _, _ in page = nil; refreshing = false }
+    }
+
+    private var header: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 5) {
+                    Circle().fill(.green).frame(width: 7, height: 7)
+                    Text("Connected").font(.system(size: 12, weight: .medium))
+                    Button {
+                        refreshing = true
+                        bluetooth.requestStatusUpdate()
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .seconds(1.5))
+                            refreshing = false
+                        }
+                    } label: {
+                        Image(systemName: "arrow.clockwise").font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(tint).frame(width: 23, height: 23)
+                            .rotationEffect(.degrees(refreshing && !reduceMotion ? 360 : 0))
+                            .animation(refreshing && !reduceMotion ? .easeInOut(duration: 0.65) : nil, value: refreshing)
+                    }.buttonStyle(GlassRowButtonStyle(radius: 11.5)).disabled(refreshing || !status.pro.hasStatus)
+                        .accessibilityLabel("Refresh battery and settings")
+                        .help(status.caseLive ? "Refresh battery and settings" : status.caseHint)
+                }
+                Text(verbatim: bluetooth.connectedName ?? "Galaxy Buds4 Pro")
+                    .font(.system(size: 21, weight: .bold, design: .rounded))
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                Text(status.placementLeft.isInCase && status.placementRight.isInCase ? "Both earbuds in case" : bothWorn ? "Both earbuds in use" : status.isLeftWearing ? "Left earbud in use" :
+                        status.isRightWearing ? "Right earbud in use" : "Neither earbud in use")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            BudsArt(model: status.pro.modelID).frame(width: 135, height: 90)
+                .shadow(color: .black.opacity(0.12), radius: 5, x: 0, y: 0)
+        }.padding(.leading, 4)
+    }
+
+    private var power: some View {
+        HStack(spacing: 11) {
+            cell("Left", status.batteryLeft, status.isLeftCharging, placement(status.placementLeft))
+            Divider().frame(height: 56)
+            cell("Right", status.batteryRight, status.isRightCharging, placement(status.placementRight))
+            Divider().frame(height: 56)
+            cell("Case", status.displayedCaseLevel, status.caseCharging, status.caseLabel,
+                 historical: !status.caseLive)
+                .help(status.caseHint)
+        }
+        .padding(.horizontal, 13).padding(.vertical, 12)
+        .background(surface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+    }
+
+    private func placement(_ value: BudsStatus.Placement) -> String {
+        switch value {
+        case .wearing: return "In ear"
+        case .notWearing: return "Out of ear"
+        case .inCase, .inClosedCase: return "In case"
+        case .unknown: return "Unavailable"
+        }
+    }
+
+    private func cell(_ label: String, _ value: Int, _ charging: Bool, _ state: String,
+                      historical: Bool = false) -> some View {
+        let live = !historical || charging
+        let green = scheme == .dark ? Color(red: 0.30, green: 0.91, blue: 0.61) :
+                                     Color(red: 0.0, green: 0.43, blue: 0.25)
+        let color = !live ? Color.secondary : (value <= 15 && !charging ? Color.orange : green)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(verbatim: label).font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                Text(value > 0 ? "\(value)%" : "—")
+                    .font(.system(size: 15, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .foregroundStyle(live ? ink : .secondary)
+                    .contentTransition(.numericText())
+            }.lineLimit(1).minimumScaleFactor(0.85)
+            GeometryReader { proxy in
+                Capsule().fill(.secondary.opacity(0.17)).overlay(alignment: .leading) {
+                    Capsule().fill(color.opacity(live ? 1 : 0.50))
+                        .frame(width: proxy.size.width * CGFloat(value)/100)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: value)
+                }
+            }.frame(height: 6)
+            HStack(spacing: 3) {
+                if charging { Image(systemName: "bolt.fill").accessibilityHidden(true) }
+                if historical && !charging && value > 0 { Image(systemName: "clock").accessibilityHidden(true) }
+                Text(verbatim: charging ? "Charging" : state)
+            }.font(.system(size: 11, weight: charging ? .semibold : .regular))
+                .lineLimit(1).minimumScaleFactor(0.9)
+                .foregroundStyle(charging ? green : Color.secondary)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+    }
+
+    private var listening: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack {
+                Text("Noise control").font(.headline)
+                Spacer()
+                if !oneWorn { Text("Put in an earbud to switch").font(.caption).foregroundStyle(.secondary) }
+            }.padding(.horizontal, 6)
+            HStack(spacing: 0) {
+                ForEach([NoiseControlMode.off, .ambient, .adaptive, .anc]) { mode in
+                    let selected = mode == status.noiseControlMode
+                    Button { bluetooth.setNoiseControl(mode) } label: {
+                        VStack(spacing: 6) {
+                            Image(systemName: mode == .off ? "circle.dashed" : mode.iconName)
+                                .symbolRenderingMode(.monochrome).foregroundStyle(selected ? Color.white : ink).font(.system(size: 18,weight: .medium)).frame(height: 22)
+                            Text(verbatim: mode.shortName).font(.system(size: 12, weight: .medium))
+                        }.frame(maxWidth: .infinity).frame(height: 62)
+                        .foregroundStyle(selected ? Color.white : ink)
+                        .contentShape(Rectangle())
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                                    .fill(Color(red: 0.10, green: 0.37, blue: 0.87).gradient)
+                                    .matchedGeometryEffect(id: "selection", in: modeSelection)
+                            }
+                        }
+                    }.buttonStyle(GlassRowButtonStyle(radius: 17, selected: selected))
+                        .accessibilityLabel(Text(verbatim: mode.displayName))
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }.padding(5).budGlass(radius: 22)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: status.noiseControlMode)
+            .disabled(!oneWorn)
+            if oneWorn && !bothWorn && !status.ncWithOneEarbud {
+                Text("Wear both earbuds for all modes.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if status.noiseControlMode == .ambient || status.noiseControlMode == .anc {
+                let anc = status.noiseControlMode == .anc
+                AncStrengthStepper(level: anc ? status.ancLevel : status.ambientSoundVolume,
+                                   count: 5, label: anc ? "ANC strength" : "Ambient volume") {
+                    if anc { bluetooth.setAncLevel($0) } else { bluetooth.setAmbientVolume($0) }
+                }.padding(.horizontal, 4).disabled(!oneWorn)
+            }
+        }
+    }
+
+    private var sound: some View {
+        VStack(spacing: 3) {
+            GlassToggleRow(title: "Voice detect", isOn: status.detectConversations) {
+                bluetooth.setDetectConversations($0)
+            }.help("Switch to ambient sound when you speak")
+            Divider().padding(.horizontal, 10)
+            HStack {
+                Button { page = .equalizer } label: {
+                    HStack(spacing: 10) {
+                        Text("Equalizer")
+                        EQLine(bands: status.curve).stroke(tint, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+                            .frame(width: 62, height: 27)
+                        Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary)
+                    }.padding(.vertical, 8)
+                }.buttonStyle(.plain).help("Open nine-band equalizer")
+                Spacer()
+                Menu {
+                    ForEach(EqualizerPreset.allCases) { preset in
+                        Button(preset.displayName) { bluetooth.setEqualizer(preset) }
+                    }
+                } label: { Text(status.equalizerPreset.displayName) }
+                .menuStyle(.borderlessButton).fixedSize()
+            }.padding(.horizontal, 10)
+        }.padding(.horizontal, 4).padding(.vertical, 6)
+         .background(surface, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var shortcuts: some View {
+        HStack(spacing: 2) {
+            shortcut("Sound", "waveform", .sound)
+            shortcut("EQ", "slider.vertical.3", .equalizer)
+            shortcut("Controls", "hand.tap", .controls)
+            shortcut("Motion", "move.3d", .motion)
+            shortcut("Find", "dot.radiowaves.left.and.right", .find)
+        }.padding(5).budGlass(radius: 22)
+    }
+
+    private func shortcut(_ title: String, _ symbol: String, _ target: Page) -> some View {
+        Button { page = target } label: {
+            VStack(spacing: 6) {
+                Image(systemName: symbol).font(.system(size: 17)).foregroundStyle(tint).frame(height: 21)
+                Text(verbatim: title).foregroundStyle(ink).font(.system(size: 12,weight: .medium))
+            }.frame(maxWidth: .infinity).frame(height: 54)
+        }.buttonStyle(GlassRowButtonStyle(radius: 17))
+    }
+
+    private var footer: some View {
+        HStack(spacing: 15) {
+            if bluetooth.isConnected {
+                Button(action: openDetail) { Label("All settings", systemImage: "gearshape") }
+                    .disabled(!status.pro.hasStatus)
+                Spacer()
+                Button("Disconnect") { bluetooth.handOffToPhone() }.help("Release audio so your phone can connect")
+                Divider().frame(height: 14)
+            } else { Spacer() }
+            Button("Quit") { NSApplication.shared.terminate(nil) }
+        }.buttonStyle(.plain).font(.callout).foregroundStyle(.secondary).padding(.horizontal, 5)
+    }
+    // MARK: - Other states
+
+    /// Shown while the buds are intentionally handed off to the phone: audio
+    /// + control are both down, and auto-reconnect is suppressed.
+    private var handedOff: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "iphone.radiowaves.left.and.right")
+                .font(.system(size: 32))
+                .foregroundStyle(tint)
+            VStack(spacing: 3) {
+                Text(verbatim: bluetooth.connectedName
+                     ?? bluetooth.connectedModel?.rawValue ?? "Galaxy Buds")
+                    .font(.system(size: 14, weight: .semibold))
+                Text("Disconnected from Mac")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Button {
+                bluetooth.reclaimFromPhone()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "laptopcomputer")
+                    Text("Connect on Mac")
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+    }
+
+    private var disconnected: some View {
+        VStack(spacing: 12) {
+            BudsArt(model: status.pro.modelID).frame(width: 150, height: 100)
+            Text(connectionCopy.title).font(.system(size: 19, weight: .bold, design: .rounded))
+            Text(connectionCopy.body).font(.callout).foregroundStyle(.secondary)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            Button(action: connect) {
+                HStack(spacing: 6) {
+                    if showsProgress {
+                        ProgressView().controlSize(.small)
+                    }
+                    Text(connectionCopy.action)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(showsProgress)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+    }
+
+}

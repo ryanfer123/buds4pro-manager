@@ -1,0 +1,14 @@
+.DS_Store
+*.apk
+*.app/
+.build/
+.research/
+Verified/
+BudsPanel
+VERIFICATION.md
+*.log
+*.zip
+*.dmg
+*.p12
+*.mobileprovision
+.env*

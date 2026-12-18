@@ -1,0 +1,73 @@
+<p align="center"><img src="Docs/Icon.png" width="120" alt="BudsPanel"></p>
+
+# BudsPanel for Galaxy Buds4 Pro
+
+A native macOS menu bar controller for the Samsung Galaxy Buds4 Pro (SM-R640). Change noise control, adjust the nine-band equalizer and check both earbuds without leaving the Mac. BudsPanel talks to already-paired earbuds over Bluetooth. macOS handles audio and calls.
+
+<p align="center">
+  <img src="Docs/Quick.png" width="330" alt="Noise control, ANC strength, batteries and quick actions in dark mode">
+  <img src="Docs/EQ.png" width="365" alt="Nine-band equalizer in light mode">
+</p>
+
+The previews use simulated device data. Some Liquid Glass effects render only in a live window.
+
+## Build and open
+
+Use Apple silicon, macOS 14 or later and Xcode 26 or newer with the macOS SDK selected. Liquid Glass controls use the native APIs on macOS 26 and later. Older supported versions use standard material.
+
+```sh
+git clone https://github.com/ryanfer123/buds4pro-manager.git
+cd buds4pro-manager
+bash test.sh
+bash build.sh
+open BudsPanel.app
+```
+
+For everyday use, quit BudsPanel and move the built app to your Applications folder. Keep one copy running so it owns the earbud control channel. This project builds locally and does not require an Android SDK, Samsung account, APK, cloud service or package manager.
+
+1. Pair your SM-R640 in **System Settings → Bluetooth**.
+2. Open BudsPanel and choose **Allow Bluetooth** if prompted. If access was denied, enable BudsPanel under **System Settings → Privacy & Security → Bluetooth**.
+3. Click the menu bar earbuds to see the panel. Right-click or Control-click for a menu of listening modes and EQ presets. **All settings** includes startup, menu bar and device options.
+
+### Bluetooth permission on macOS
+
+An unchanged authorized copy normally reconnects without asking again. The default local build uses an ad-hoc signature. Rebuilding can change its code identity, so macOS may ask again even with the same name. BudsPanel checks authorization before starting the manager. Undecided access waits for an explicit click. A denied request leads to settings.
+
+For repeat builds, pass an existing, consistent Apple code-signing identity. Set `CODE_SIGN_IDENTITY` to its exact name or certificate fingerprint before running `bash build.sh`. The script uses the selected identity and verifies the result. It never installs a certificate or modifies privacy settings. See [Apple’s explanation of signing requirements](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements) and [Bluetooth authorization](https://developer.apple.com/documentation/corebluetooth/cbmanager/authorization-swift.type.property).
+
+## What works
+
+| Area | Controls and behavior |
+| --- | --- |
+| Power | Left, right and case levels, charging indicators and wearing status. Each device shows its charging state. When neither earbud is docked the case may repeat an old percentage, labeled Last reported. Open the lid with an earbud inside and click the refresh arrow to request current status. A dash means no level is available. |
+| Noise control | Off, Ambient, Adaptive and ANC. Drag the five-stop slider or use the step buttons. The Buds can reject modes while unworn. |
+| Sound | Presets, nine-band custom EQ, balance, adaptive EQ and volume, voice detect, siren detection, ambient customization and call settings. |
+| App presets | In EQ, choose a running app and a preset. While that app is in front, the preset affects all Mac audio. The previous preset is restored on leaving unless manually changed. An abrupt disconnection can leave the last preset active. |
+| Earbud controls | Pinch, hold, swipe, left and right assignments, noise cycles and auto-pause. Assistant and app actions depend on host support. |
+| Motion | Start a local 60-second preview of relative rotation, recenter or stop. Leaving the page stops the stream. No motion history is saved. |
+| Utilities | Local finder, fit test and firmware version. Remove both earbuds before using the finder. Its sound stops on exit or after 15 seconds. |
+
+## Compatibility and limits
+
+Development and device testing focused on SM-R640 firmware R640XXU0AZD2. The Mac uses the paired Bluetooth control channel. A device reply confirms a setting, not its acoustic performance.
+
+- Dialogue boost and loudness normalization were read back across reconnects. Their audible effect on Mac playback has not been measured.
+- The Buds acknowledged changing the head-tracking flag. The Mac received live orientation data. The spatial switches do not add Samsung's system-wide 360 Audio renderer.
+- Gaming mode and nod or shake shortcuts are experimental. The UI indicates the request. Latency improvements and gesture recognition remain unverified.
+- Adapt Sound is read-only. Samsung's proprietary 24-bit codec, Galaxy Auto Switch, Galaxy AI translation, Samsung Find network and firmware installation are outside this build. See [Samsung's feature and platform notes](https://www.samsung.com/us/audio-sound/galaxy-buds4-pro/).
+
+## Development and privacy
+
+- `bash test.sh` runs offline packet, state, profile, battery and charging and slider tests.
+- `BudsPanel.app/Contents/MacOS/BudsPanel --preview .build/previews` renders sample screens without a Bluetooth session.
+- Quit a running copy before using `BudsPanel.app/Contents/MacOS/BudsPanel --probe` to inspect a paired device for ten seconds. Append `--capture .build/live` for live renders. Diagnostics may include the Bluetooth name and firmware. Review them before sharing.
+- `bash Tools/artwork.sh` regenerates the icon and original fallback illustration from the drawing code. All required artwork is checked in.
+- App preset rules and preferences are local. No device logs, extracted APKs, Samsung artwork or personal screenshots are included in this repository.
+
+## Credits and license
+
+BudsPanel is a modified version of [Budsy by Vedat Kılıç](https://github.com/vedatkilic/budsy/tree/c2b4ebb50638daa320a05261831a57be6744d37e). Its native menu bar architecture, Bluetooth transport, settings views and localization resources provided the starting point. The original copyright notice and [MIT license](LICENSE) are retained.
+
+Thank you to [Tim Schneeberger and the GalaxyBudsClient contributors](https://github.com/timschneeb/GalaxyBudsClient) for their public protocol research. The [extended status decoder](https://github.com/timschneeb/GalaxyBudsClient/blob/89fb91e2c8e6a05975691f2133b750cfb4a1fce8/GalaxyBudsClient/Message/Decoder/ExtendedStatusUpdateDecoder.cs) and [Buds4 Pro fixtures](https://github.com/timschneeb/GalaxyBudsClient/tree/89fb91e2c8e6a05975691f2133b750cfb4a1fce8/GalaxyBudsClient.Tests/Buds4Pro) helped cross-check the SM-R640 layout.
+
+SM-R640 interoperability work also drew on local analysis of Samsung Galaxy Wearable and the separate Galaxy Buds plugin (`com.samsung.accessory.budsunitemgr`, version 9.0.10.3700) using [JADX](https://github.com/skylot/jadx), plus tests on paired hardware. The repository contains the Swift implementation. Samsung and Galaxy Buds are trademarks of Samsung Electronics. This is an independent project with no Samsung affiliation or endorsement.
