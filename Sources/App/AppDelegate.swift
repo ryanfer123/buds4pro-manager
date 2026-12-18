@@ -3,12 +3,11 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    // Keep the existing IPC name so a reopened old build hands off to MyBuds.
     private static let showPanelNotification = Notification.Name("local.ryanfernandes.budspanel.showPanel")
-    /// The identifiers used before 1.3.0 and before the BudsPanel rename. A copy
-    /// of either build may still be running (a stale login item, say), and it
-    /// holds the one RFCOMM channel to the buds — so it counts as "already
-    /// running" for the single-instance check even though its bundle id no
-    /// longer matches ours.
+
+    /// Older upstream forks used different identifiers but may still be
+    /// holding the single RFCOMM channel (for example, as a stale login item).
     private static let legacyBundleIdentifiers = ["com.nivorbit.budsapp", "com.nivorbit.galaxybuds"]
 
     private var statusBarController: StatusBarController?
@@ -44,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Single instance: if another copy is already running, hand off to it
         // and quit. Two instances would fight over the one RFCOMM channel to
         // the buds and show duplicate menu-bar icons.
+        let openedOnConnection = CommandLine.arguments.contains("--connection-launch")
         let me = NSRunningApplication.current
         let identifiers = [me.bundleIdentifier].compactMap { $0 } + Self.legacyBundleIdentifiers
         let others = identifiers
@@ -51,9 +51,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .filter { $0 != me }
         if let existing = others.first {
             // Tell the already-running copy to surface its panel, then quit.
-            existing.activate(options: [])
-            DistributedNotificationCenter.default().postNotificationName(
-                Self.showPanelNotification, object: nil, deliverImmediately: true)
+            if !openedOnConnection {
+                existing.activate(options: [])
+                DistributedNotificationCenter.default().postNotificationName(
+                    Self.showPanelNotification, object: nil, deliverImmediately: true)
+            }
             NSApp.terminate(nil)
             return
         }
@@ -72,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // AirPods-style "Connected" card rather than the whole panel; clicking
         // it (or the menu-bar icon) opens the panel.
         bluetooth.onAutoConnected = { [weak controller] in controller?.showConnectToast() }
+        bluetooth.onPowerStatus = { LowBatteryAlerts.shared.receive($0) }
         // Prime permission and auto-connect to an already-connected Galaxy Buds.
         bluetooth.startAutoConnect()
 
@@ -80,9 +83,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // `--settings` opens straight onto the dashboard; used to screenshot
         // and iterate on the detail view without clicking through the panel.
         let openSettings = ProcessInfo.processInfo.arguments.contains("--settings")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-            self?.statusBarController?.showPanel()
-            if openSettings { self?.statusBarController?.openDetailWindow() }
+        if !openedOnConnection {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+                self?.statusBarController?.showPanel()
+                if openSettings { self?.statusBarController?.openDetailWindow() }
+            }
         }
         startObservingStatus()
         observeSleepAndWake()
@@ -111,7 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let appMenu = NSMenu()
         appMenu.addItem(
-            withTitle: String(localized: "Quit BudsPanel"),
+            withTitle: String(localized: "Quit MyBuds"),
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         )

@@ -64,7 +64,7 @@ final class DiagnosticsLog: @unchecked Sendable {
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
 
         return """
-            BudsPanel \(version) (\(build))
+            MyBuds \(version) (\(build))
             macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)
             Uptime \(Int(Date().timeIntervalSince(started)))s
             \(deviceSummary)

@@ -2,7 +2,7 @@ import AppKit
 
 @main
 @MainActor
-enum Main {
+enum MyBudsApp {
     // Strong reference: NSApplication.delegate is weak, so the delegate
     // must be retained for the lifetime of the process.
     static let delegate = AppDelegate()

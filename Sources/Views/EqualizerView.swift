@@ -32,6 +32,7 @@ struct EqualizerView: View {
     private var status: BudsStatus { bluetooth.status }
     @Environment(\.colorScheme) var scheme
     @State private var replaceCustom = false
+    @State private var curveRequest: Bool?
     private var tint: Color { scheme == .dark ? Color(red: 0.42, green: 0.73, blue: 1) : Color(red: 0.06, green: 0.35, blue: 0.85) }
 
     private let frequencies = ["63", "125", "250", "500", "1k",
@@ -40,7 +41,6 @@ struct EqualizerView: View {
     /// Whether the user is on the custom preset (bars are draggable).
     private var isCustom: Bool { status.equalizerPreset == .custom }
 
-    private var displayBands: [Int] { status.curve }
 
     var body: some View {
         DetailPage(title: "Equalizer", onBack: onBack) {
@@ -124,11 +124,33 @@ struct EqualizerView: View {
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
             }
 
-            graphSection
+            if let bands = status.curve {
+                graphSection(bands)
+            } else {
+                VStack(alignment: .leading, spacing: 9) {
+                    Label("Preset curve unavailable", systemImage: "waveform.slash")
+                        .font(.subheadline.weight(.semibold))
+                    Text("The earbuds haven’t reported the band values for this preset. You can still choose a preset or select Custom to edit your own curve.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 8) {
+                        Button("Request curve") { curveRequest = bluetooth.requestPresetCurves() }
+                        if let curveRequest {
+                            Text(curveRequest ? "Requested" : "Not sent")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .padding(.horizontal, 10).padding(.vertical, 8)
+            }
         }
+        .onAppear {
+            if status.curve == nil { _ = bluetooth.requestPresetCurves() }
+        }
+        .onChange(of: status.equalizerPreset) { _, _ in curveRequest = nil }
     }
 
-    private var graphSection: some View {
+    private func graphSection(_ displayBands: [Int]) -> some View {
         VStack(spacing: 8) {
             HStack(spacing: 0) {
                 ForEach(0..<9, id: \.self) { i in
@@ -150,7 +172,7 @@ struct EqualizerView: View {
                     EQLine(bands: displayBands).stroke(tint, lineWidth: 2.5).padding(.horizontal,spacing/2)
                     HStack(spacing: 0) {
                         ForEach(0..<9, id: \.self) { i in
-                            band(i).frame(width: spacing, height: 136)
+                            band(i, value: displayBands[i]).frame(width: spacing, height: 136)
                         }
                     }
                 }
@@ -161,7 +183,8 @@ struct EqualizerView: View {
                 }
             }
             HStack {
-                Text("Frequency (Hz) · Gain (dB)").font(.caption).foregroundStyle(.secondary)
+                Text(isCustom ? "Drag a band to adjust" : "Frequency (Hz) · Gain (dB)")
+                    .font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 if isCustom {
                     Button("Reset to flat") { bluetooth.setCustomEqualizer(bands: Array(repeating: 0, count: 9)) }
@@ -173,15 +196,13 @@ struct EqualizerView: View {
                             Button("Cancel", role: .cancel) {}
                         }
                         .help("Replace your custom curve with the selected preset")
-                        .disabled(!status.presetEqualizerCurves.indices.contains(status.equalizerPreset.rawValue))
                 }
             }.padding(.horizontal, 5)
         }.padding(8)
     }
 
     @ViewBuilder
-    private func band(_ index: Int) -> some View {
-        let value = displayBands[index]
+    private func band(_ index: Int, value: Int) -> some View {
         let point = Circle().fill(.white)
             .frame(width: isCustom ? 15 : 8, height: isCustom ? 15 : 8)
             .overlay(Circle().stroke(tint, lineWidth: 2))

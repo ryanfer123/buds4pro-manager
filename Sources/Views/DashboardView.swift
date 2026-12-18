@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct DashboardView: View {
@@ -8,15 +9,22 @@ struct DashboardView: View {
     @State private var showEqualizer = false
     @State private var showFindMyEarbuds = false
     @State private var showAbout = false
+    @State private var showsShortcutsSetup = false
     var onBack: () -> Void = {}
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
+    @State private var batteryAlerts = LowBatteryAlerts.shared
+    // Keep the gated watcher hidden until the current signing status is known.
+    @State private var connectionLaunch = ConnectionAutoLaunch.Status.needsSigning
+    @State private var connectionLaunchError = false
     @State private var menuBarDisplay = MenuBarPreferences.display
     @State private var hidesWhenDisconnected = MenuBarPreferences.hidesWhenDisconnected
 
     private var status: BudsStatus { bluetooth.status }
 
     var body: some View {
-        if showMotion {
+        if showsShortcutsSetup {
+            ShortcutsSetupView { showsShortcutsSetup = false }
+        } else if showMotion {
             MotionView(bluetooth: bluetooth) { showMotion = false }
         } else if showSoundAnc {
             SoundAncView(bluetooth: bluetooth) { showSoundAnc = false }
@@ -39,6 +47,10 @@ struct DashboardView: View {
             .padding(.vertical, 10)
             .padding(.horizontal, 13)
             .frame(width: DetailLayout.width)
+            .onAppear { connectionLaunch = ConnectionAutoLaunch.status }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                connectionLaunch = ConnectionAutoLaunch.status
+            }
         }
     }
 
@@ -105,6 +117,58 @@ struct DashboardView: View {
                 set: { hidesWhenDisconnected = $0; MenuBarPreferences.hidesWhenDisconnected = $0 }
             ))
             .labelsHidden().toggleStyle(PanelSwitch()).controlSize(.small)
+        }
+        row("Low battery alerts",
+            subtitle: "At 15% or less, if not charging",
+            icon: "battery.25percent", color: .orange) {
+            Toggle("Low battery alerts", isOn: Binding(
+                get: { batteryAlerts.enabled },
+                set: { batteryAlerts.setEnabled($0) }
+            ))
+            .labelsHidden().toggleStyle(PanelSwitch()).controlSize(.small)
+            .disabled(batteryAlerts.isRequestingPermission)
+        }
+        if batteryAlerts.permissionDenied {
+            GlassFootnote(text: "Allow MyBuds in System Settings → Notifications, then try again.")
+        }
+        Button { showsShortcutsSetup = true } label: {
+            HStack(spacing: 10) {
+                glyph("bolt.fill", color: .blue)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Open on connection").font(.system(size: 13))
+                    Text("Set up in Shortcuts · macOS 26 or later")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+        }.buttonStyle(GlassRowButtonStyle())
+        if connectionLaunch != .needsSigning {
+            row("Built-in connection watcher",
+                subtitle: "An alternative to Shortcuts",
+                icon: "earbuds", color: .blue) {
+                Toggle("Built-in connection watcher", isOn: Binding(
+                    get: { connectionLaunch == .on || connectionLaunch == .needsApproval },
+                    set: { enabled in
+                        connectionLaunchError = false
+                        do { try ConnectionAutoLaunch.set(enabled) }
+                        catch { connectionLaunchError = true }
+                        connectionLaunch = ConnectionAutoLaunch.status
+                    }
+                ))
+                .labelsHidden().toggleStyle(PanelSwitch()).controlSize(.small)
+                .disabled(connectionLaunch == .unavailable)
+            }
+            if connectionLaunch == .needsApproval {
+                GlassFootnote(text: "Allow MyBuds in Login Items & Extensions to finish setup.")
+                GlassActionButton(title: "Open Login Items", prominent: false) {
+                    ConnectionAutoLaunch.openSettings()
+                }
+            } else if connectionLaunchError || connectionLaunch == .unavailable {
+                GlassFootnote(text: "The background item is unavailable. Open MyBuds from Applications and try again.")
+            }
         }
         row("Launch at login", icon: "power", color: .gray) {
             Toggle("", isOn: Binding(

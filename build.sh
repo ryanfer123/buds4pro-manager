@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p .build
 
-APP_NAME="BudsPanel"
+APP_NAME="MyBuds"
 # Stage a fresh bundle to prevent old images or signatures leaking into a rebuild.
 STAGING=$(mktemp -d "$PWD/.build/stage.XXXXXXXX")
 APP_BUNDLE="$STAGING/$APP_NAME.app"
@@ -16,12 +16,14 @@ swiftc -parse-as-library \
   -target arm64-apple-macosx14.0 \
   -sdk "$SDK_PATH" \
   -framework IOBluetooth \
+  -framework UserNotifications \
   -framework CoreBluetooth \
   -framework ServiceManagement \
   -framework AppKit \
   -framework SwiftUI \
   Sources/Models/BudsModel.swift \
   Sources/Models/LevelScale.swift \
+  Sources/Models/LowBatteryAlertPolicy.swift \
   Sources/Models/R640.swift \
   Sources/Models/BudsStatus.swift \
   Sources/Models/NoiseControlMode.swift \
@@ -40,6 +42,7 @@ swiftc -parse-as-library \
   Sources/Views/ListenModePicker.swift \
   Sources/Views/MotionView.swift \
   Sources/Views/MenuPopoverView.swift \
+  Sources/Views/ShortcutsSetupView.swift \
   Sources/Views/ConnectToastView.swift \
   Sources/Views/DashboardView.swift \
   Sources/Views/SoundAncView.swift \
@@ -48,11 +51,13 @@ swiftc -parse-as-library \
   Sources/Views/FindMyEarbudsView.swift \
   Sources/Views/AboutView.swift \
   Sources/Views/PopoverView.swift \
+  Sources/App/ConnectionAutoLaunch.swift \
   Sources/App/LaunchAtLogin.swift \
   Sources/App/MenuBarPreferences.swift \
   Sources/App/StatusBarController.swift \
+  Sources/App/LowBatteryAlerts.swift \
   Sources/App/AppDelegate.swift \
-  Sources/App/BudsApp.swift \
+  Sources/App/MyBudsApp.swift \
   -o "$APP_NAME"
 
 echo "Creating app bundle..."
@@ -60,11 +65,20 @@ echo "Creating app bundle..."
 mkdir -p "$APP_BUNDLE"
 mkdir -p "$APP_BUNDLE/Contents/MacOS"
 mkdir -p "$APP_BUNDLE/Contents/Resources"
+mkdir -p "$APP_BUNDLE/Contents/Library/LaunchAgents"
+swiftc -parse-as-library -module-cache-path "$PWD/.build/cache" -O \
+  -target arm64-apple-macosx14.0 -sdk "$SDK_PATH" -framework AppKit -framework CoreAudio \
+  Sources/Models/BudsModel.swift Sources/Models/NoiseControlMode.swift \
+  Sources/Models/BudsLaunchPolicy.swift Sources/Watcher/MyBudsWatcher.swift \
+  -o "$APP_BUNDLE/Contents/MacOS/MyBudsWatcher"
+agent_plist=Sources/Watcher/local.ryanfernandes.budspanel.watcher.plist
+plutil -lint "$agent_plist"
+cp "$agent_plist" "$APP_BUNDLE/Contents/Library/LaunchAgents/"
 
 mv -f "$APP_NAME" "$APP_BUNDLE/Contents/MacOS/"
 cp Sources/Resources/Info.plist "$APP_BUNDLE/Contents/"
 cp LICENSE "$APP_BUNDLE/Contents/Resources/Budsy-LICENSE.txt"
-cp Sources/Resources/{BudsPanel.icns,BudsPair.png} "$APP_BUNDLE/Contents/Resources/"
+cp Sources/Resources/{MyBuds.icns,BudsPair.png} "$APP_BUNDLE/Contents/Resources/"
 
 # Optional product artwork from the local Samsung package.
 for color in black white apricot; do
@@ -83,6 +97,8 @@ identity="${CODE_SIGN_IDENTITY:--}"
 if [[ "$identity" == "-" ]]; then
   echo "Local ad-hoc signing. A changed build may require Bluetooth consent again."
 fi
+codesign --force --sign "$identity" --identifier local.ryanfernandes.budspanel.watcher \
+  "$APP_BUNDLE/Contents/MacOS/MyBudsWatcher"
 codesign --force --sign "$identity" --identifier local.ryanfernandes.budspanel "$APP_BUNDLE"
 codesign --verify --strict --verbose "$APP_BUNDLE"
 if [[ -e "$APP_NAME.app" ]]; then

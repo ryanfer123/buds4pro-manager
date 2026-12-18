@@ -1,4 +1,4 @@
-"Welcome to BudsPanel" = "BudsPanel'e Hoş Geldiniz";
+"Welcome to MyBuds" = "MyBuds'e Hoş Geldiniz";
 "Connect your Samsung Galaxy Buds\nfor battery info, ANC controls, and more." = "Pil bilgisi, ANC kontrolleri ve daha fazlası için\nSamsung Galaxy Buds'ınızı bağlayın.";
 "Get Started" = "Başla";
 "Select Your Model" = "Modelinizi Seçin";
@@ -43,7 +43,7 @@
 "Find Buds" = "Kulaklığı Bul";
 "Stop Find" = "Aramayı Durdur";
 "Couldn't find the Galaxy Buds control service. Try removing and re-pairing the earbuds in System Settings → Bluetooth." = "Galaxy Buds kontrol servisi bulunamadı. Kulaklığı System Settings → Bluetooth'tan kaldırıp yeniden eşleştirmeyi deneyin.";
-"Bluetooth permission denied. Allow BudsPanel under System Settings → Privacy & Security → Bluetooth." = "Bluetooth izni reddedildi. BudsPanel'e System Settings → Privacy & Security → Bluetooth'tan izin verin.";
+"Bluetooth permission denied. Allow MyBuds under System Settings → Privacy & Security → Bluetooth." = "Bluetooth izni reddedildi. MyBuds'e System Settings → Privacy & Security → Bluetooth'tan izin verin.";
 "Bluetooth is off. Please turn it on." = "Bluetooth kapalı. Lütfen açın.";
 "Listen mode" = "Dinleme modu";
 "Play sound" = "Ses çal";
@@ -101,7 +101,7 @@
 "Adjust fit" = "Konumu ayarla";
 "Test failed" = "Test başarısız";
 "Quit" = "Çıkış";
-"Quit BudsPanel" = "BudsPanel'tan çık";
+"Quit MyBuds" = "MyBuds'tan çık";
 
 "To phone" = "Telefona";
 "Audio on phone" = "Ses telefonda";
@@ -177,6 +177,6 @@
 
 /* App version and updates */
 "Version" = "Sürüm";
-"BudsPanel %@ is available" = "BudsPanel %@ yayında";
+"MyBuds %@ is available" = "MyBuds %@ yayında";
 "Download update" = "Güncellemeyi indir";
-"BudsPanel is up to date." = "BudsPanel güncel.";
+"MyBuds is up to date." = "MyBuds güncel.";

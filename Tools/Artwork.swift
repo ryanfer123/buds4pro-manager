@@ -90,7 +90,7 @@ func icon(_ c:CGContext) {
 for size in [16,32,128,256,512] {
     for scale in 1...2 {
         let suffix = scale == 2 ? "@2x" : ""
-        try render(size*scale,".build/BudsPanel.iconset/icon_\(size)x\(size)\(suffix).png",draw:icon)
+        try render(size*scale,".build/MyBuds.iconset/icon_\(size)x\(size)\(suffix).png",draw:icon)
     }
 }
 try render(640,"Sources/Resources/BudsPair.png") { c in

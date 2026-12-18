@@ -114,6 +114,8 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     /// Invoked when an auto-connect (triggered by a device connecting) succeeds,
     /// so the UI can surface the panel — an AirPods-like pop-up on connect.
     var onAutoConnected: (@MainActor () -> Void)?
+    /// Called after a device power packet is accepted, never for previews or cached UI values.
+    var onPowerStatus: (@MainActor (BudsStatus) -> Void)?
 
     /// Largest single write the open channel accepts, 0 when disconnected.
     var channelMtu: Int { Int(rfcommChannel?.getMTU() ?? 0) }
@@ -949,7 +951,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
             messageId: .equalizer,
             payload: Data([UInt8(preset.rawValue)])
         )
-        sendMessage(msg)
+        guard sendMessage(msg) else { return }
         status.equalizerPreset = preset
         status.customEqualizerEnabled = false
     }
@@ -967,8 +969,8 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         for band in clamped {
             payload.append(UInt8(bitPattern: band))
         }
-        sendMessage(SppMessage(messageId: .customEqualize, payload: payload))
-        sendMessage(SppMessage(messageId: .equalizer, payload: Data([7])))
+        guard sendMessage(SppMessage(messageId: .customEqualize, payload: payload)),
+              sendMessage(SppMessage(messageId: .equalizer, payload: Data([7]))) else { return }
         let intBands = clamped.map { Int($0) }
         status.customEqualizerBands = intBands
         status.customEqualizerEnabled = true
@@ -987,8 +989,9 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     /// Asks the device for its full EQ preset band-curve table (id 105). The
     /// response is parsed in `parseCustomEqualizerData`. Used to visualise each
     /// preset's shape on the equalizer graph.
-    func requestPresetCurves() {
-        sendMessage(SppMessage(messageId: .customEqualizeRecv))
+    @discardableResult
+    func requestPresetCurves() -> Bool {
+        sendMessage(SppMessage(messageId: .customEqualizeRecv), reportFailure: false)
     }
 
     /// Sets the touch-and-hold action per earbud (id 146, payload [left, right]).
@@ -1392,6 +1395,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         status.updatePower(left: payload[1], right: payload[2], placement: payload[5],
                            caseLevel: payload[6], flags: payload[7])
         batteryRefresh.recordStatus(at: .now)
+        onPowerStatus?(status)
     }
 
     private func parseExtendedStatusUpdate(_ p: Data) {
@@ -1402,6 +1406,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         status.pro = pro
         status.updatePower(left: p[2], right: p[3], placement: p[6], caseLevel: p[7], flags: p[43])
         batteryRefresh.recordStatus(at: .now)
+        onPowerStatus?(status)
         status.isCoupled = p[4] == 1
         status.mainConnection = BudsStatus.MainConnection(rawValue: Int(p[5])) ?? .right
         status.deviceColor = pro.modelID == 360 ? .white : pro.modelID == 361 ? .pink : .black
@@ -1471,7 +1476,7 @@ extension BluetoothManager: CBCentralManagerDelegate {
                 self.isScanning = false
                 self.pendingScan = false
                 self.connectionError = String(
-                    localized: "Bluetooth permission denied. Allow BudsPanel under System Settings → Privacy & Security → Bluetooth.")
+                    localized: "Bluetooth permission denied. Allow MyBuds under System Settings → Privacy & Security → Bluetooth.")
             case .poweredOff:
                 self.access = .poweredOff
                 self.bluetoothReady = false

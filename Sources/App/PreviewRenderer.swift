@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Developer aid: `BudsPanel --preview <dir>` renders the panel views to PNGs
+/// Developer aid: `MyBuds --preview <dir>` renders the panel views to PNGs
 /// against a stand-in connected device and exits, without touching Bluetooth
 /// or the screen. Lets layout changes be checked in both appearances from a
 /// script instead of by screenshotting a live panel that closes on the first
@@ -28,12 +28,33 @@ enum PreviewRenderer {
             render(MenuPopoverView(bluetooth: bluetooth) {},
                    name: "quick-\(suffix)", appearance: appearance, into: directory)
             if CommandLine.arguments.contains("--preview") {
+                let disconnected = BluetoothManager()
+                disconnected.enterDemoMode()
+                disconnected.isConnected = false
+                render(MenuPopoverView(bluetooth: disconnected) {},
+                       name: "disconnected-\(suffix)", appearance: appearance, into: directory)
+                render(ShortcutsSetupView(supportsBluetoothAutomation: true) {}.modifier(PanelChrome()),
+                       name: "shortcuts-setup-\(suffix)", appearance: appearance, into: directory)
+                render(ShortcutsSetupView(supportsBluetoothAutomation: false) {}.modifier(PanelChrome()),
+                       name: "shortcuts-older-macos-\(suffix)", appearance: appearance, into: directory)
+
                 let charging = BluetoothManager()
                 charging.enterDemoMode()
                 charging.status.updatePower(left: 82, right: 85, placement: 0x33, caseLevel: 74, flags: 0x15)
                 charging.status.noiseControlMode = .off
                 render(MenuPopoverView(bluetooth: charging) {},
                        name: "charging-\(suffix)", appearance: appearance, into: directory)
+
+                // No cached case percentage, unknown right battery, and a low left
+                // battery. Start with fresh state so enterDemoMode's sample case
+                // level cannot accidentally turn "No reading" into "Last reported".
+                let partial = BluetoothManager()
+                partial.enterDemoMode()
+                partial.status = BudsStatus()
+                partial.status.pro.modelID = 359
+                partial.status.updatePower(left: 12, right: 255, placement: 0x10, caseLevel: 255, flags: 0)
+                render(MenuPopoverView(bluetooth: partial) {},
+                       name: "partial-battery-\(suffix)", appearance: appearance, into: directory)
             }
             render(DashboardView(bluetooth: bluetooth).modifier(PanelChrome()),
                    name: "dashboard-\(suffix)", appearance: appearance, into: directory)
@@ -48,6 +69,13 @@ enum PreviewRenderer {
                 ("about", AnyView(AboutView(bluetooth: bluetooth) {})),
 
             ]
+            if CommandLine.arguments.contains("--preview") {
+                let unknownEQ = BluetoothManager()
+                unknownEQ.enterDemoMode()
+                unknownEQ.status.equalizerPreset = .dynamic
+                render(EqualizerView(bluetooth: unknownEQ) {}.modifier(PanelChrome()),
+                       name: "equalizer-missing-\(suffix)", appearance: appearance, into: directory)
+            }
             for (name, page) in pages {
                 render(page.modifier(PanelChrome()),
                        name: "\(name)-\(suffix)", appearance: appearance, into: directory)

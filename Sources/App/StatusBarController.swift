@@ -128,8 +128,8 @@ final class StatusBarController {
         }
         glyph.isTemplate = true
         button.image = glyph
-        button.setAccessibilityLabel("BudsPanel")
-        button.toolTip = "BudsPanel · Right-click for listening modes and EQ"
+        button.setAccessibilityLabel("MyBuds")
+        button.toolTip = "MyBuds · Right-click for listening modes and EQ"
     }
 
     private func showQuickMenu() {
@@ -144,7 +144,7 @@ final class StatusBarController {
             item.state = active ? .on : .off
             item.isEnabled = enabled
         }
-        add("Open BudsPanel", #selector(openFromMenu))
+        add("Open MyBuds", #selector(openFromMenu))
         if bluetooth.isConnected && bluetooth.status.pro.hasStatus {
             let status = bluetooth.status
             menu.addItem(.separator())
@@ -160,12 +160,20 @@ final class StatusBarController {
             }
         }
         menu.addItem(.separator())
-        add("Quit BudsPanel", #selector(quitFromMenu))
+        let connectionLaunch = ConnectionAutoLaunch.status
+        if connectionLaunch == .on || connectionLaunch == .needsApproval {
+            add("Turn off open on connection", #selector(disableConnectionLaunch))
+        }
+        add("Quit MyBuds", #selector(quitFromMenu))
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.minY-4), in: button)
     }
 
     @objc private func openFromMenu() { showPanel() }
     @objc private func quitFromMenu() { NSApp.terminate(nil) }
+    @objc private func disableConnectionLaunch() {
+        do { try ConnectionAutoLaunch.set(false) }
+        catch { ConnectionAutoLaunch.openSettings() }
+    }
     @objc private func selectNoise(_ sender: NSMenuItem) {
         guard bluetooth.isConnected, bluetooth.status.isLeftWearing || bluetooth.status.isRightWearing,
               let mode = NoiseControlMode(rawValue: sender.tag) else { return }
@@ -493,10 +501,10 @@ final class StatusBarController {
         let text = lastConnected ? batteryText(for: lastStatus) : ""
         if lastConnected {
             let level = batteryText(for: lastStatus)
-            button.toolTip = ["BudsPanel", lastStatus.noiseControlMode.displayName,
+            button.toolTip = ["MyBuds", lastStatus.noiseControlMode.displayName,
                               lastStatus.equalizerPreset.displayName, level].filter { !$0.isEmpty }.joined(separator: " · ")
         } else {
-            button.toolTip = "BudsPanel · Right-click for quick controls"
+            button.toolTip = "MyBuds · Right-click for quick controls"
         }
         if button.image != nil {
             // The menu glyph is always visible; show battery beside it when connected.
