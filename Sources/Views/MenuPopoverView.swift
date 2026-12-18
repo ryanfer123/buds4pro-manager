@@ -271,8 +271,11 @@ struct MenuPopoverView: View {
                 Button { page = .equalizer } label: {
                     HStack(spacing: 10) {
                         Text("Equalizer")
-                        EQLine(bands: status.curve).stroke(tint, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-                            .frame(width: 62, height: 27)
+                        if let curve = status.curve {
+                            EQLine(bands: curve).stroke(tint, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+                                .frame(width: 62, height: 27)
+                                .accessibilityHidden(true)
+                        }
                         Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary)
                     }.padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
                      .contentShape(Rectangle())

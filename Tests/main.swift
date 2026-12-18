@@ -144,3 +144,15 @@ retryLaunch.launchFailed(connection: connection)
 precondition(!retryLaunch.shouldLaunch(detected: true, appRunning: false))
 precondition(!retryLaunch.shouldLaunch(detected: true, appRunning: false))
 print("PASS · explicit quit during startup and one bounded launch retry")
+
+let eqStatus = BudsStatus()
+precondition(eqStatus.curve == Array(repeating: 0, count: 9))
+eqStatus.equalizerPreset = .dynamic
+precondition(eqStatus.curve == nil)
+eqStatus.presetEqualizerCurves = [[], [], [], [1, 2]]
+precondition(eqStatus.curve == nil)
+eqStatus.presetEqualizerCurves[3] = [1, 2, 3, 4, 5, 6, 7, 8, 20]
+precondition(eqStatus.curve == [1, 2, 3, 4, 5, 6, 7, 8, 10])
+eqStatus.equalizerPreset = .custom
+precondition(eqStatus.curve == eqStatus.customEqualizerBands)
+print("PASS · missing EQ data isn't presented as a flat curve")

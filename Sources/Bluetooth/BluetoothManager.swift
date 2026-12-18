@@ -951,7 +951,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
             messageId: .equalizer,
             payload: Data([UInt8(preset.rawValue)])
         )
-        sendMessage(msg)
+        guard sendMessage(msg) else { return }
         status.equalizerPreset = preset
         status.customEqualizerEnabled = false
     }
@@ -969,8 +969,8 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         for band in clamped {
             payload.append(UInt8(bitPattern: band))
         }
-        sendMessage(SppMessage(messageId: .customEqualize, payload: payload))
-        sendMessage(SppMessage(messageId: .equalizer, payload: Data([7])))
+        guard sendMessage(SppMessage(messageId: .customEqualize, payload: payload)),
+              sendMessage(SppMessage(messageId: .equalizer, payload: Data([7]))) else { return }
         let intBands = clamped.map { Int($0) }
         status.customEqualizerBands = intBands
         status.customEqualizerEnabled = true
@@ -989,8 +989,9 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     /// Asks the device for its full EQ preset band-curve table (id 105). The
     /// response is parsed in `parseCustomEqualizerData`. Used to visualise each
     /// preset's shape on the equalizer graph.
-    func requestPresetCurves() {
-        sendMessage(SppMessage(messageId: .customEqualizeRecv))
+    @discardableResult
+    func requestPresetCurves() -> Bool {
+        sendMessage(SppMessage(messageId: .customEqualizeRecv), reportFailure: false)
     }
 
     /// Sets the touch-and-hold action per earbud (id 146, payload [left, right]).

@@ -59,6 +59,13 @@ enum PreviewRenderer {
                 ("about", AnyView(AboutView(bluetooth: bluetooth) {})),
 
             ]
+            if CommandLine.arguments.contains("--preview") {
+                let unknownEQ = BluetoothManager()
+                unknownEQ.enterDemoMode()
+                unknownEQ.status.equalizerPreset = .dynamic
+                render(EqualizerView(bluetooth: unknownEQ) {}.modifier(PanelChrome()),
+                       name: "equalizer-missing-\(suffix)", appearance: appearance, into: directory)
+            }
             for (name, page) in pages {
                 render(page.modifier(PanelChrome()),
                        name: "\(name)-\(suffix)", appearance: appearance, into: directory)

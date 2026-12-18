@@ -157,11 +157,15 @@ final class BudsStatus: @unchecked Sendable {
 }
 
 extension BudsStatus {
-    var curve: [Int] {
+    /// A missing or malformed preset reply is not a flat EQ. Normal is flat
+    /// by definition; other built-in curves are shown only when reported.
+    var curve: [Int]? {
+        if equalizerPreset == .off { return Array(repeating: 0, count: 9) }
         let index = equalizerPreset.rawValue
         let bands = equalizerPreset == .custom ? customEqualizerBands :
             (presetEqualizerCurves.indices.contains(index) ? presetEqualizerCurves[index] : [])
-        return (0..<9).map { bands.indices.contains($0) ? min(10, max(-10, bands[$0])) : 0 }
+        guard bands.count == 9 else { return nil }
+        return bands.map { min(10, max(-10, $0)) }
     }
 }
 
