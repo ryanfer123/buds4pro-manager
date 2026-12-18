@@ -140,8 +140,11 @@ struct DashboardView: View {
                 }
             ))
             .labelsHidden().toggleStyle(PanelSwitch()).controlSize(.small)
+            .disabled(connectionLaunch == .needsSigning || connectionLaunch == .unavailable)
         }
-        if connectionLaunch == .needsApproval {
+        if connectionLaunch == .needsSigning {
+            GlassFootnote(text: "The watcher requires an Apple-signed build. Launch at login is separate.")
+        } else if connectionLaunch == .needsApproval {
             GlassFootnote(text: "Allow BudsPanel in Login Items & Extensions to finish setup.")
             GlassActionButton(title: "Open Login Items", prominent: false) {
                 ConnectionAutoLaunch.openSettings()
