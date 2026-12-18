@@ -11,7 +11,7 @@ A native macOS menu bar controller for the Samsung Galaxy Buds4 Pro (SM-R640). C
 
 *Menu bar controls (left) and nine-band EQ (right). These previews use sample device data and original project artwork. Some Liquid Glass effects appear only in a live window.* [See the equalizer in light mode.](Docs/MyBuds-Equalizer.png)
 
-[Build MyBuds](#build-and-open) · [Open when Buds connect](#open-when-buds-connect) · [See what works](#what-works)
+[Build MyBuds](#build-and-open) · [Open when Buds connect](#open-when-buds-connect) · [See what works](#what-works) · [Roadmap](#upcoming-roadmap)
 
 <details>
 <summary>See battery charging and device information</summary>
@@ -93,6 +93,20 @@ Development and device testing focused on SM-R640 firmware R640XXU0AZD2. The Mac
 - Adapt Sound is read-only. MyBuds can display the current setting but cannot create or edit the personalized profile.
 - Samsung Seamless Codec (24-bit/96 kHz), Galaxy Auto Switch, and Galaxy AI translation depend on supported Galaxy devices or services. The local ring tool is not the Samsung Find network. See [Samsung's feature and platform notes](https://www.samsung.com/us/audio-sound/galaxy-buds4-pro/).
 - For firmware updates, **All settings → About** shows the installed version and links to [Samsung's update guide](https://www.samsung.com/in/support/mobile-devices/update-samsung-galaxy-buds-software/). MyBuds does not send firmware updates.
+
+## Upcoming roadmap
+
+**Supported today:** Galaxy Buds4 Pro (SM-R640). The models below are planned, not supported by the current release. No dates are committed.
+
+| Priority | Planned work |
+| --- | --- |
+| Next: **Galaxy Buds4** (non-Pro) | Verify device detection, reconnects, and battery and charging readings on real hardware. Then test listening modes and EQ before enabling those controls. |
+| After that: **Galaxy Buds3 and Buds3 Pro** | Test each model separately and show only the controls its hardware and firmware support. |
+| More reliable connections | Test reconnects after sleep, lid open/close, and switching audio devices. Make stale battery readings and reconnect errors easier to understand. |
+| Easier installation | Work toward Developer ID signing and notarization. Verify the signed background watcher separately; the macOS 26 Shortcuts setup remains available. |
+| Better hardware coverage | Maintain a model and firmware compatibility table and record which features were tested on real devices. |
+
+Want to help test? [Open a GitHub issue](https://github.com/ryanfer123/buds4pro-manager/issues/new) with your exact Buds model, firmware, and macOS version. Leave out serial numbers and Bluetooth addresses.
 
 ## Development and privacy
 
