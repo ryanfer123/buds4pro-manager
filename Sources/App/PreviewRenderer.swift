@@ -28,6 +28,16 @@ enum PreviewRenderer {
             render(MenuPopoverView(bluetooth: bluetooth) {},
                    name: "quick-\(suffix)", appearance: appearance, into: directory)
             if CommandLine.arguments.contains("--preview") {
+                let disconnected = BluetoothManager()
+                disconnected.enterDemoMode()
+                disconnected.isConnected = false
+                render(MenuPopoverView(bluetooth: disconnected) {},
+                       name: "disconnected-\(suffix)", appearance: appearance, into: directory)
+                render(ShortcutsSetupView(supportsBluetoothAutomation: true) {}.modifier(PanelChrome()),
+                       name: "shortcuts-setup-\(suffix)", appearance: appearance, into: directory)
+                render(ShortcutsSetupView(supportsBluetoothAutomation: false) {}.modifier(PanelChrome()),
+                       name: "shortcuts-older-macos-\(suffix)", appearance: appearance, into: directory)
+
                 let charging = BluetoothManager()
                 charging.enterDemoMode()
                 charging.status.updatePower(left: 82, right: 85, placement: 0x33, caseLevel: 74, flags: 0x15)

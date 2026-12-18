@@ -31,7 +31,16 @@ For everyday use, quit BudsPanel and move the built app to your Applications fol
 
 ### Open when Buds connect
 
-In **All settings**, turn on **Open when Buds connect**, then allow BudsPanel under **System Settings → General → Login Items & Extensions** if macOS asks. It is off by default and is separate from **Launch at login**. macOS rejected the watcher in the ad-hoc build, so this option is unavailable without an Apple-signed build. Do not change macOS security settings to enable it. The background item watches the Mac’s local Bluetooth audio device list and opens BudsPanel once when it sees the Buds4 Pro; it does not pair the earbuds or switch the audio output. The app starts in the menu bar without stealing focus. If you quit while the earbuds are connected, the running watcher waits for a disconnect and a new connection. Turn the feature off from the right-click menu or disable BudsPanel in macOS Login Items & Extensions, even when disconnected. A name that no longer contains the model may not be recognized.
+On **macOS 26 Tahoe or later**, use Apple’s Shortcuts app. Open the BudsPanel menu and choose **Open on connection…** when disconnected, or **All settings → Open on connection** when connected. The guide opens Shortcuts; you choose the paired earbuds and create the automation on that Mac.
+
+1. Create a shortcut in **Shortcuts**, add **Open App**, and select **BudsPanel**. If BudsPanel isn’t listed, move it to Applications and open it once.
+2. Search the action library for **Bluetooth**. Add **Bluetooth** under **Automation**, not **Set Bluetooth**.
+3. Select only your paired Galaxy Buds and set the trigger to **Connected**. Expand the trigger and leave **Enabled** on and **Confirm Before Run** off, then close the editor.
+4. Quit BudsPanel, then disconnect and reconnect the earbuds to test. To turn it off, disable the automation in Shortcuts.
+
+[Apple’s Shortcuts automation guide](https://support.apple.com/guide/shortcuts-mac/add-automations-apdfbdbd7123/mac) has more details. This feature is separate from **Launch at login**, which does not wait for your earbuds.
+
+Apple-signed builds can use **All settings → Built-in connection watcher** instead. If macOS asks, authorize it in **System Settings → General → Login Items & Extensions**. Ad-hoc builds do not offer this switch; use Shortcuts instead of changing your security settings. Use either method, not both. To disable the built-in watcher when disconnected, right-click the BudsPanel icon or use Login Items & Extensions.
 
 ### Bluetooth permission on macOS
 

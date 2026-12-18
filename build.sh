@@ -42,6 +42,7 @@ swiftc -parse-as-library \
   Sources/Views/ListenModePicker.swift \
   Sources/Views/MotionView.swift \
   Sources/Views/MenuPopoverView.swift \
+  Sources/Views/ShortcutsSetupView.swift \
   Sources/Views/ConnectToastView.swift \
   Sources/Views/DashboardView.swift \
   Sources/Views/SoundAncView.swift \

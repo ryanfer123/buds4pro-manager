@@ -9,10 +9,12 @@ struct DashboardView: View {
     @State private var showEqualizer = false
     @State private var showFindMyEarbuds = false
     @State private var showAbout = false
+    @State private var showsShortcutsSetup = false
     var onBack: () -> Void = {}
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var batteryAlerts = LowBatteryAlerts.shared
-    @State private var connectionLaunch = ConnectionAutoLaunch.Status.off
+    // Keep the gated watcher hidden until the current signing status is known.
+    @State private var connectionLaunch = ConnectionAutoLaunch.Status.needsSigning
     @State private var connectionLaunchError = false
     @State private var menuBarDisplay = MenuBarPreferences.display
     @State private var hidesWhenDisconnected = MenuBarPreferences.hidesWhenDisconnected
@@ -20,7 +22,9 @@ struct DashboardView: View {
     private var status: BudsStatus { bluetooth.status }
 
     var body: some View {
-        if showMotion {
+        if showsShortcutsSetup {
+            ShortcutsSetupView { showsShortcutsSetup = false }
+        } else if showMotion {
             MotionView(bluetooth: bluetooth) { showMotion = false }
         } else if showSoundAnc {
             SoundAncView(bluetooth: bluetooth) { showSoundAnc = false }
@@ -127,30 +131,44 @@ struct DashboardView: View {
         if batteryAlerts.permissionDenied {
             GlassFootnote(text: "Allow BudsPanel in System Settings → Notifications, then try again.")
         }
-        row("Open when Buds connect",
-            subtitle: "Uses a macOS background item",
-            icon: "earbuds", color: .blue) {
-            Toggle("Open when Buds connect", isOn: Binding(
-                get: { connectionLaunch == .on || connectionLaunch == .needsApproval },
-                set: { enabled in
-                    connectionLaunchError = false
-                    do { try ConnectionAutoLaunch.set(enabled) }
-                    catch { connectionLaunchError = true }
-                    connectionLaunch = ConnectionAutoLaunch.status
+        Button { showsShortcutsSetup = true } label: {
+            HStack(spacing: 10) {
+                glyph("bolt.fill", color: .blue)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Open on connection").font(.system(size: 13))
+                    Text("Set up in Shortcuts · macOS 26 or later")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-            ))
-            .labelsHidden().toggleStyle(PanelSwitch()).controlSize(.small)
-            .disabled(connectionLaunch == .needsSigning || connectionLaunch == .unavailable)
-        }
-        if connectionLaunch == .needsSigning {
-            GlassFootnote(text: "The watcher requires an Apple-signed build. Launch at login is separate.")
-        } else if connectionLaunch == .needsApproval {
-            GlassFootnote(text: "Allow BudsPanel in Login Items & Extensions to finish setup.")
-            GlassActionButton(title: "Open Login Items", prominent: false) {
-                ConnectionAutoLaunch.openSettings()
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary)
             }
-        } else if connectionLaunchError || connectionLaunch == .unavailable {
-            GlassFootnote(text: "The background item is unavailable. Open BudsPanel from Applications and try again.")
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+        }.buttonStyle(GlassRowButtonStyle())
+        if connectionLaunch != .needsSigning {
+            row("Built-in connection watcher",
+                subtitle: "An alternative to Shortcuts",
+                icon: "earbuds", color: .blue) {
+                Toggle("Built-in connection watcher", isOn: Binding(
+                    get: { connectionLaunch == .on || connectionLaunch == .needsApproval },
+                    set: { enabled in
+                        connectionLaunchError = false
+                        do { try ConnectionAutoLaunch.set(enabled) }
+                        catch { connectionLaunchError = true }
+                        connectionLaunch = ConnectionAutoLaunch.status
+                    }
+                ))
+                .labelsHidden().toggleStyle(PanelSwitch()).controlSize(.small)
+                .disabled(connectionLaunch == .unavailable)
+            }
+            if connectionLaunch == .needsApproval {
+                GlassFootnote(text: "Allow BudsPanel in Login Items & Extensions to finish setup.")
+                GlassActionButton(title: "Open Login Items", prominent: false) {
+                    ConnectionAutoLaunch.openSettings()
+                }
+            } else if connectionLaunchError || connectionLaunch == .unavailable {
+                GlassFootnote(text: "The background item is unavailable. Open BudsPanel from Applications and try again.")
+            }
         }
         row("Launch at login", icon: "power", color: .gray) {
             Toggle("", isOn: Binding(

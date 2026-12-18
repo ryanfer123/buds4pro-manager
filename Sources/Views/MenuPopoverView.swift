@@ -19,6 +19,7 @@ struct MenuPopoverView: View {
     @Bindable var bluetooth: BluetoothManager
     let openDetail: () -> Void
     @State private var page: Page?
+    @State private var showsShortcutsSetup = false
     private enum RefreshFeedback { case ready, requested, unavailable }
     @State private var refreshFeedback: RefreshFeedback = .ready
     @Environment(\.colorScheme) var scheme
@@ -56,7 +57,9 @@ struct MenuPopoverView: View {
 
     var body: some View {
         Group {
-            if bluetooth.isConnected && status.pro.hasStatus, let page {
+            if showsShortcutsSetup {
+                ShortcutsSetupView { showsShortcutsSetup = false }
+            } else if bluetooth.isConnected && status.pro.hasStatus, let page {
                 switch page {
                 case .find: FindMyEarbudsView(bluetooth: bluetooth) { self.page = nil }
                 case .equalizer: EqualizerView(bluetooth: bluetooth) { self.page = nil }
@@ -319,7 +322,12 @@ struct MenuPopoverView: View {
                 Spacer()
                 Button("Disconnect") { bluetooth.handOffToPhone() }.help("Release audio so your phone can connect")
                 Divider().frame(height: 14)
-            } else { Spacer() }
+            } else {
+                Button { showsShortcutsSetup = true } label: {
+                    Label("Open on connection…", systemImage: "bolt")
+                }
+                Spacer()
+            }
             Button("Quit") { NSApplication.shared.terminate(nil) }
         }.buttonStyle(.plain).font(.callout).foregroundStyle(.secondary).padding(.horizontal, 5)
     }
