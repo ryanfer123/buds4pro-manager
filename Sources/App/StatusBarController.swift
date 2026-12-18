@@ -160,12 +160,20 @@ final class StatusBarController {
             }
         }
         menu.addItem(.separator())
+        let connectionLaunch = ConnectionAutoLaunch.status
+        if connectionLaunch == .on || connectionLaunch == .needsApproval {
+            add("Turn off open on connection", #selector(disableConnectionLaunch))
+        }
         add("Quit BudsPanel", #selector(quitFromMenu))
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.minY-4), in: button)
     }
 
     @objc private func openFromMenu() { showPanel() }
     @objc private func quitFromMenu() { NSApp.terminate(nil) }
+    @objc private func disableConnectionLaunch() {
+        do { try ConnectionAutoLaunch.set(false) }
+        catch { ConnectionAutoLaunch.openSettings() }
+    }
     @objc private func selectNoise(_ sender: NSMenuItem) {
         guard bluetooth.isConnected, bluetooth.status.isLeftWearing || bluetooth.status.isRightWearing,
               let mode = NoiseControlMode(rawValue: sender.tag) else { return }

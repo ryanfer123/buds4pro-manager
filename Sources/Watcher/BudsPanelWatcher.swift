@@ -24,10 +24,14 @@ enum BudsPanelWatcher {
         func sample() {
             let running = !NSRunningApplication.runningApplications(withBundleIdentifier: appID).isEmpty
             guard policy.shouldLaunch(detected: available(), appRunning: running) else { return }
+            let token = policy.connection
             let config = NSWorkspace.OpenConfiguration()
             config.activates = false
-            NSWorkspace.shared.openApplication(at: bundle, configuration: config) { _, error in
-                if error != nil { NSLog("BudsPanel watcher: could not open BudsPanel") }
+            config.arguments = ["--connection-launch"]
+            NSWorkspace.shared.openApplication(at: bundle, configuration: config) { app, error in
+                guard error != nil || app == nil else { return }
+                NSLog("BudsPanel watcher: could not open BudsPanel")
+                Task { @MainActor in policy.launchFailed(connection: token) }
             }
         }
 

@@ -44,6 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Single instance: if another copy is already running, hand off to it
         // and quit. Two instances would fight over the one RFCOMM channel to
         // the buds and show duplicate menu-bar icons.
+        let openedOnConnection = CommandLine.arguments.contains("--connection-launch")
         let me = NSRunningApplication.current
         let identifiers = [me.bundleIdentifier].compactMap { $0 } + Self.legacyBundleIdentifiers
         let others = identifiers
@@ -51,9 +52,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .filter { $0 != me }
         if let existing = others.first {
             // Tell the already-running copy to surface its panel, then quit.
-            existing.activate(options: [])
-            DistributedNotificationCenter.default().postNotificationName(
-                Self.showPanelNotification, object: nil, deliverImmediately: true)
+            if !openedOnConnection {
+                existing.activate(options: [])
+                DistributedNotificationCenter.default().postNotificationName(
+                    Self.showPanelNotification, object: nil, deliverImmediately: true)
+            }
             NSApp.terminate(nil)
             return
         }
@@ -81,9 +84,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // `--settings` opens straight onto the dashboard; used to screenshot
         // and iterate on the detail view without clicking through the panel.
         let openSettings = ProcessInfo.processInfo.arguments.contains("--settings")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-            self?.statusBarController?.showPanel()
-            if openSettings { self?.statusBarController?.openDetailWindow() }
+        if !openedOnConnection {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+                self?.statusBarController?.showPanel()
+                if openSettings { self?.statusBarController?.openDetailWindow() }
+            }
         }
         startObservingStatus()
         observeSleepAndWake()
