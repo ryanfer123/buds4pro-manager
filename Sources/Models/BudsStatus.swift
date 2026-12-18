@@ -164,3 +164,21 @@ extension BudsStatus {
         return (0..<9).map { bands.indices.contains($0) ? min(10, max(-10, bands[$0])) : 0 }
     }
 }
+
+/// Uses a monotonic clock so clock corrections cannot delay automatic refresh.
+/// Unsolicited device reports take priority; polling fills in silent periods.
+struct BatteryRefreshSchedule {
+    static let tick: Duration = .seconds(15)
+    private var lastRequest: ContinuousClock.Instant?
+    private var lastStatus: ContinuousClock.Instant?
+
+    mutating func recordRequest(at now: ContinuousClock.Instant) { lastRequest = now }
+    mutating func recordStatus(at now: ContinuousClock.Instant) { lastStatus = now }
+
+    func shouldPoll(at now: ContinuousClock.Instant, docked: Bool) -> Bool {
+        let interval: Duration = docked || lastStatus == nil ? Self.tick : .seconds(45)
+        if let lastRequest, now - lastRequest < interval { return false }
+        if let lastStatus, now - lastStatus < interval { return false }
+        return true
+    }
+}

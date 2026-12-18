@@ -228,7 +228,6 @@ final class StatusBarController {
         // non-activating panel can take key status without bringing the app
         // forward, the way Spotlight and Control Center do.
         panel.makeKeyAndOrderFront(nil)
-        if bluetooth.isConnected && bluetooth.status.pro.hasStatus { bluetooth.requestStatusUpdate() }
         installOutsideClickMonitor()
     }
 

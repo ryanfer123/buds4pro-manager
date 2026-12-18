@@ -54,6 +54,8 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     private var rfcommChannel: IOBluetoothRFCOMMChannel?
+    @ObservationIgnored private var batteryRefreshTask: Task<Void, Never>?
+    @ObservationIgnored private var batteryRefresh = BatteryRefreshSchedule()
     private var receiveBuffer = Data()
     /// True from the moment a connection attempt starts until it succeeds or
     /// fails. Guards against overlapping attempts (auto-connect racing the
@@ -625,7 +627,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     @discardableResult
-    func sendMessage(_ message: SppMessage) -> Bool {
+    func sendMessage(_ message: SppMessage, reportFailure: Bool = true) -> Bool {
         guard let channel = rfcommChannel else { return false }
         switch message.messageId {
         case .resp, .managerInfo, .debugGetAllData, .customEqualizeRecv, .extendedStatusUpdated: break
@@ -651,7 +653,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
                     length: UInt16(size)
                 )
                 if result != kIOReturnSuccess {
-                    feedback = "Couldn’t send setting. Reconnect to refresh."
+                    if reportFailure { feedback = "Couldn’t send setting. Reconnect to refresh." }
                     return false
                 }
                 offset += size
@@ -754,6 +756,9 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     func endSession() {
+        batteryRefreshTask?.cancel()
+        batteryRefreshTask = nil
+        batteryRefresh = BatteryRefreshSchedule()
         refreshFocus(ending: true)
         focusEQ = FocusEQ()
         stopMotion()
@@ -1018,9 +1023,32 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
             messageId: .muteEarbud, payload: Data([left ? 1 : 0, right ? 1 : 0])))
     }
 
-    func requestStatusUpdate() {
-        let msg = SppMessage(messageId: .extendedStatusUpdated)
-        sendMessage(msg)
+    /// Manual fallback: one request now, without restarting the refresh loop.
+    @discardableResult
+    func requestStatusUpdate(reportFailure: Bool = true) -> Bool {
+        guard isConnected, bluetoothReady, rfcommChannel?.isOpen() == true else { return false }
+        batteryRefresh.recordRequest(at: .now)
+        return sendMessage(SppMessage(messageId: .extendedStatusUpdated), reportFailure: reportFailure)
+    }
+
+    private func startBatteryRefresh() {
+        batteryRefreshTask?.cancel()
+        batteryRefresh = BatteryRefreshSchedule()
+        requestStatusUpdate(reportFailure: false)
+
+        // This belongs to the open session, not to any particular window.
+        batteryRefreshTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: BatteryRefreshSchedule.tick) }
+                catch { return }
+                guard !Task.isCancelled, let self, self.isConnected,
+                      self.rfcommChannel != nil else { return }
+                guard self.bluetoothReady, self.rfcommChannel?.isOpen() == true,
+                      self.batteryRefresh.shouldPoll(at: .now, docked: self.status.docked)
+                else { continue }
+                self.requestStatusUpdate(reportFailure: false)
+            }
+        }
     }
 
     /// Read the installed software version.
@@ -1105,7 +1133,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         if connectedModel?.supportsCustomEqualizer == true {
             requestPresetCurves()
         }
-        requestStatusUpdate()
+        startBatteryRefresh()
         if autoConnectShouldNotify {
             autoConnectShouldNotify = false
             onAutoConnected?()
@@ -1363,6 +1391,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         guard payload.count >= 8 else { return }
         status.updatePower(left: payload[1], right: payload[2], placement: payload[5],
                            caseLevel: payload[6], flags: payload[7])
+        batteryRefresh.recordStatus(at: .now)
     }
 
     private func parseExtendedStatusUpdate(_ p: Data) {
@@ -1372,6 +1401,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         }
         status.pro = pro
         status.updatePower(left: p[2], right: p[3], placement: p[6], caseLevel: p[7], flags: p[43])
+        batteryRefresh.recordStatus(at: .now)
         status.isCoupled = p[4] == 1
         status.mainConnection = BudsStatus.MainConnection(rawValue: Int(p[5])) ?? .right
         status.deviceColor = pro.modelID == 360 ? .white : pro.modelID == 361 ? .pink : .black

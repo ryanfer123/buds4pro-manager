@@ -96,8 +96,8 @@ struct MenuPopoverView: View {
                     Circle().fill(.green).frame(width: 7, height: 7)
                     Text("Connected").font(.system(size: 12, weight: .medium))
                     Button {
+                        _ = bluetooth.requestStatusUpdate()
                         refreshing = true
-                        bluetooth.requestStatusUpdate()
                         Task { @MainActor in
                             try? await Task.sleep(for: .seconds(1.5))
                             refreshing = false
@@ -107,9 +107,9 @@ struct MenuPopoverView: View {
                             .foregroundStyle(tint).frame(width: 23, height: 23)
                             .rotationEffect(.degrees(refreshing && !reduceMotion ? 360 : 0))
                             .animation(refreshing && !reduceMotion ? .easeInOut(duration: 0.65) : nil, value: refreshing)
-                    }.buttonStyle(GlassRowButtonStyle(radius: 11.5)).disabled(refreshing || !status.pro.hasStatus)
-                        .accessibilityLabel("Refresh battery and settings")
-                        .help(status.caseLive ? "Refresh battery and settings" : status.caseHint)
+                    }.buttonStyle(GlassRowButtonStyle(radius: 11.5)).disabled(refreshing)
+                        .accessibilityLabel("Refresh battery and settings now")
+                        .help("Force one refresh. Battery normally updates automatically.")
                 }
                 Text(verbatim: bluetooth.connectedName ?? "Galaxy Buds4 Pro")
                     .font(.system(size: 21, weight: .bold, design: .rounded))

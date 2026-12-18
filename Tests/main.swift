@@ -80,3 +80,22 @@ for width in [110.0, 213.5, 246.0, 300.0] {
     precondition(scale.step(at: -10) == 0 && scale.step(at: width+10) == 4)
 }
 print("PASS · five slider stops, mirrored insets, drag clamping")
+
+// Drive the same clock policy used by the open Bluetooth session, without sleeping.
+let start = ContinuousClock.now
+var refresh = BatteryRefreshSchedule()
+precondition(refresh.shouldPoll(at: start, docked: false))
+refresh.recordRequest(at: start)
+precondition(!refresh.shouldPoll(at: start + .seconds(14), docked: false))
+precondition(refresh.shouldPoll(at: start + .seconds(15), docked: false))
+refresh.recordStatus(at: start + .seconds(10))
+precondition(!refresh.shouldPoll(at: start + .seconds(24), docked: true))
+precondition(refresh.shouldPoll(at: start + .seconds(25), docked: true))
+precondition(!refresh.shouldPoll(at: start + .seconds(54), docked: false))
+precondition(refresh.shouldPoll(at: start + .seconds(55), docked: false))
+// A manual request near the next automatic poll prevents a redundant read.
+refresh.recordRequest(at: start + .seconds(54))
+precondition(!refresh.shouldPoll(at: start + .seconds(55), docked: false))
+precondition(refresh.shouldPoll(at: start + .seconds(99), docked: false))
+precondition(BatteryRefreshSchedule().shouldPoll(at: start, docked: false))
+print("PASS · battery fallback timing, fresh pushes, manual request, and session reset")

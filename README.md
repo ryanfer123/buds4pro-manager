@@ -39,7 +39,7 @@ For repeat builds, pass an existing, consistent Apple code-signing identity. Set
 
 | Area | Controls and behavior |
 | --- | --- |
-| Power | Left, right and case levels, charging indicators and wearing status. Each device shows its charging state. When neither earbud is docked the case may repeat an old percentage, labeled Last reported. Open the lid with an earbud inside and click the refresh arrow to request current status. A dash means no level is available. |
+| Power | Left, right and case levels, charging indicators and wearing status. Battery and charging update automatically while connected, even with the panel closed. The panel uses updates pushed by the Buds and checks for fresh readings in the background when none arrive. The refresh arrow sends one immediate request if a reading looks stuck. When neither earbud is docked the case may repeat an old percentage, labeled Last reported. Open the lid with an earbud inside to get a fresh case reading. A dash means no level is available. |
 | Noise control | Off, Ambient, Adaptive and ANC. Drag the five-stop slider or use the step buttons. The Buds can reject modes while unworn. |
 | Sound | Presets, nine-band custom EQ, balance, adaptive EQ and volume, voice detect, siren detection, ambient customization and call settings. |
 | App presets | In EQ, choose a running app and a preset. While that app is in front, the preset affects all Mac audio. The previous preset is restored on leaving unless manually changed. An abrupt disconnection can leave the last preset active. |
@@ -58,7 +58,7 @@ Development and device testing focused on SM-R640 firmware R640XXU0AZD2. The Mac
 
 ## Development and privacy
 
-- `bash test.sh` runs offline packet, state, profile, battery and charging and slider tests.
+- `bash test.sh` runs offline packet, state, profile, battery refresh timing, charging and slider tests.
 - `BudsPanel.app/Contents/MacOS/BudsPanel --preview .build/previews` renders sample screens without a Bluetooth session.
 - Quit a running copy before using `BudsPanel.app/Contents/MacOS/BudsPanel --probe` to inspect a paired device for ten seconds. Append `--capture .build/live` for live renders. Diagnostics may include the Bluetooth name and firmware. Review them before sharing.
 - `bash Tools/artwork.sh` regenerates the icon and original fallback illustration from the drawing code. All required artwork is checked in.
