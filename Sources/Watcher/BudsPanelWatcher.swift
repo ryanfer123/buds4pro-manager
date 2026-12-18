@@ -1,5 +1,6 @@
 import AppKit
 import CoreAudio
+import Darwin
 
 @MainActor
 @main
@@ -8,6 +9,10 @@ enum BudsPanelWatcher {
     private static var policy = BudsLaunchPolicy()
 
     static func main() {
+        guard let bundle = containingApp() else {
+            NSLog("BudsPanel watcher: enclosing app bundle could not be located")
+            return
+        }
         // Read-only smoke test; does not open the app or register a service.
         if CommandLine.arguments.contains("--check") {
             switch available() {
@@ -17,10 +22,6 @@ enum BudsPanelWatcher {
             }
             return
         }
-        let bundle = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        guard Bundle(url: bundle)?.bundleIdentifier == appID else { return }
-
         func sample() {
             let running = !NSRunningApplication.runningApplications(withBundleIdentifier: appID).isEmpty
             guard policy.shouldLaunch(detected: available(), appRunning: running) else { return }
@@ -42,6 +43,21 @@ enum BudsPanelWatcher {
         timer.tolerance = 1
         RunLoop.main.add(timer, forMode: .common)
         RunLoop.main.run()
+    }
+
+    private static func containingApp() -> URL? {
+        // launchd's argv[0] need not be the executable's full path. Ask dyld
+        // for the on-disk path, then check the containing signed app identity.
+        var capacity: UInt32 = 0
+        _ = _NSGetExecutablePath(nil, &capacity)
+        guard capacity > 0 else { return nil }
+        var path = [CChar](repeating: 0, count: Int(capacity))
+        guard path.withUnsafeMutableBufferPointer({ buffer in
+            _NSGetExecutablePath(buffer.baseAddress, &capacity)
+        }) == 0 else { return nil }
+        let url = URL(fileURLWithPath: String(cString: path)).resolvingSymlinksInPath()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        return Bundle(url: url)?.bundleIdentifier == appID ? url : nil
     }
 
     /// Use only Core Audio's local inventory. Unlike a Bluetooth scan this
