@@ -1,4 +1,4 @@
-"Welcome to BudsPanel" = "Добро пожаловать в BudsPanel";
+"Welcome to MyBuds" = "Добро пожаловать в MyBuds";
 "Connect your Samsung Galaxy Buds\nfor battery info, ANC controls, and more." = "Подключите Samsung Galaxy Buds,\nчтобы видеть заряд, управлять ANC и не только.";
 "Get Started" = "Начать";
 "Select Your Model" = "Выберите модель";
@@ -43,7 +43,7 @@
 "Find Buds" = "Найти наушники";
 "Stop Find" = "Остановить поиск";
 "Couldn't find the Galaxy Buds control service. Try removing and re-pairing the earbuds in System Settings → Bluetooth." = "Служба управления Galaxy Buds не найдена. Попробуйте удалить и заново подключить наушники в Системных настройках → Bluetooth.";
-"Bluetooth permission denied. Allow BudsPanel under System Settings → Privacy & Security → Bluetooth." = "Доступ к Bluetooth запрещён. Разрешите BudsPanel в Системных настройках → Конфиденциальность и безопасность → Bluetooth.";
+"Bluetooth permission denied. Allow MyBuds under System Settings → Privacy & Security → Bluetooth." = "Доступ к Bluetooth запрещён. Разрешите MyBuds в Системных настройках → Конфиденциальность и безопасность → Bluetooth.";
 "Bluetooth is off. Please turn it on." = "Bluetooth выключен. Включите его.";
 "Listen mode" = "Режим звука";
 "Play sound" = "Воспроизвести звук";
@@ -101,7 +101,7 @@
 "Adjust fit" = "Поправьте посадку";
 "Test failed" = "Тест не пройден";
 "Quit" = "Выход";
-"Quit BudsPanel" = "Завершить BudsPanel";
+"Quit MyBuds" = "Завершить MyBuds";
 
 "To phone" = "На телефон";
 "Audio on phone" = "Звук на телефоне";
@@ -177,6 +177,6 @@
 
 /* App version and updates */
 "Version" = "Версия";
-"BudsPanel %@ is available" = "Доступна версия BudsPanel %@";
+"MyBuds %@ is available" = "Доступна версия MyBuds %@";
 "Download update" = "Загрузить обновление";
-"BudsPanel is up to date." = "У вас последняя версия BudsPanel.";
+"MyBuds is up to date." = "У вас последняя версия MyBuds.";

@@ -5,7 +5,7 @@
     <key>Label</key>
     <string>local.ryanfernandes.budspanel.watcher</string>
     <key>BundleProgram</key>
-    <string>Contents/MacOS/BudsPanelWatcher</string>
+    <string>Contents/MacOS/MyBudsWatcher</string>
     <key>RunAtLoad</key>
     <true/>
     <key>KeepAlive</key>

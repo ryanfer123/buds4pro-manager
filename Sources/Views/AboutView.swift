@@ -20,13 +20,13 @@ struct AboutView: View {
             if fitTestActive { bluetooth.setFitTest(active: false) }
             onBack()
         }) {
+            appSection
+            GlassDivider()
             infoSection
             if supportsFitTest {
                 GlassDivider()
                 fitTestSection
             }
-            GlassDivider()
-            appSection
             GlassDivider()
             diagnosticsSection
         }
@@ -74,9 +74,17 @@ struct AboutView: View {
     }
 
     private var appSection: some View {
-        GlassSection(title: "BudsPanel") {
+        GlassSection(title: "MyBuds") {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Created by Ryan Fernandes").font(.system(size: 13, weight: .semibold))
+                Text("Not affiliated with Samsung.").font(.callout).foregroundStyle(.secondary)
+                if let credits = URL(string: "https://github.com/ryanfer123/buds4pro-manager#credits-and-license") {
+                    Link("Open source credits and license", destination: credits).font(.caption)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.bottom, 4)
             infoRow("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Local build")
-            GlassFootnote(text: "Based on Budsy by Vedat Kılıç (MIT). Independent of Samsung.")
         }
     }
 

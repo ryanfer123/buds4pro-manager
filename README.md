@@ -1,12 +1,12 @@
-<p align="center"><img src="Docs/Icon.png" width="120" alt="BudsPanel"></p>
+<p align="center"><img src="Docs/MyBuds-Icon.png" width="120" alt="MyBuds"></p>
 
-# BudsPanel for Galaxy Buds4 Pro
+# MyBuds for Galaxy Buds4 Pro
 
-A native macOS menu bar controller for the Samsung Galaxy Buds4 Pro (SM-R640). Change noise control, adjust the nine-band equalizer and check both earbuds without leaving the Mac. BudsPanel talks to already-paired earbuds over Bluetooth. macOS handles audio and calls.
+A native macOS menu bar controller for the Samsung Galaxy Buds4 Pro (SM-R640). Change noise control, adjust the nine-band equalizer and check both earbuds without leaving the Mac. MyBuds talks to already-paired earbuds over Bluetooth. macOS handles audio and calls.
 
 <p align="center">
-  <img src="Docs/Quick.png" width="330" alt="Noise control, ANC strength, batteries and quick actions in dark mode">
-  <img src="Docs/EQ.png" width="365" alt="Nine-band equalizer in light mode">
+  <img src="Docs/MyBuds-Quick.png" width="330" alt="Noise control, ANC strength, batteries and quick actions in dark mode">
+  <img src="Docs/MyBuds-Equalizer.png" width="365" alt="Nine-band equalizer in light mode">
 </p>
 
 The previews use simulated device data. Some Liquid Glass effects render only in a live window.
@@ -20,31 +20,35 @@ git clone https://github.com/ryanfer123/buds4pro-manager.git
 cd buds4pro-manager
 bash test.sh
 bash build.sh
-open BudsPanel.app
+open MyBuds.app
 ```
 
-For everyday use, quit BudsPanel and move the built app to your Applications folder. Keep one copy running so it owns the earbud control channel. This project builds locally and does not require an Android SDK, Samsung account, APK, cloud service or package manager.
+For everyday use, quit MyBuds and move the built app to your Applications folder. Keep one copy running so it owns the earbud control channel. This project builds locally and does not require an Android SDK, Samsung account, APK, cloud service or package manager.
 
 1. Pair your SM-R640 in **System Settings → Bluetooth**.
-2. Open BudsPanel and choose **Allow Bluetooth** if prompted. If access was denied, enable BudsPanel under **System Settings → Privacy & Security → Bluetooth**.
+2. Open MyBuds and choose **Allow Bluetooth** if prompted. If access was denied, enable MyBuds under **System Settings → Privacy & Security → Bluetooth**.
 3. Click the menu bar earbuds to see the panel. Right-click or Control-click for a menu of listening modes and EQ presets. **All settings** includes startup, menu bar and device options.
+
+### Updating an older installation
+
+Quit the old app, then replace `BudsPanel.app` in Applications with `MyBuds.app`. Don’t keep both copies installed. The bundle ID, signing IDs, preference keys, and background-service label stay the same so settings and existing automation references can carry over. An ad-hoc rebuild can still trigger a new Bluetooth prompt. If a saved **Open App** action or Login Item points at the old filename, reselect **MyBuds** after replacing it.
 
 ### Open when Buds connect
 
-On **macOS 26 Tahoe or later**, use Apple’s Shortcuts app. Open the BudsPanel menu and choose **Open on connection…** when disconnected, or **All settings → Open on connection** when connected. The guide opens Shortcuts; you choose the paired earbuds and create the automation on that Mac.
+On **macOS 26 Tahoe or later**, use Apple’s Shortcuts app. Open the MyBuds menu and choose **Open on connection…** when disconnected, or **All settings → Open on connection** when connected. The guide opens Shortcuts; you choose the paired earbuds and create the automation on that Mac.
 
-1. Create a shortcut in **Shortcuts**, add **Open App**, and select **BudsPanel**. If BudsPanel isn’t listed, move it to Applications and open it once.
+1. Create a shortcut in **Shortcuts**, add **Open App**, and select **MyBuds**. If MyBuds isn’t listed, move it to Applications and open it once.
 2. Search the action library for **Bluetooth**. Add **Bluetooth** under **Automation**, not **Set Bluetooth**.
 3. Select only your paired Galaxy Buds and set the trigger to **Connected**. Expand the trigger and leave **Enabled** on and **Confirm Before Run** off, then close the editor.
-4. Quit BudsPanel, then disconnect and reconnect the earbuds to test. To turn it off, disable the automation in Shortcuts.
+4. Quit MyBuds, then disconnect and reconnect the earbuds to test. To turn it off, disable the automation in Shortcuts.
 
 [Apple’s Shortcuts automation guide](https://support.apple.com/guide/shortcuts-mac/add-automations-apdfbdbd7123/mac) has more details. This feature is separate from **Launch at login**, which does not wait for your earbuds.
 
-Apple-signed builds can use **All settings → Built-in connection watcher** instead. If macOS asks, authorize it in **System Settings → General → Login Items & Extensions**. Ad-hoc builds do not offer this switch; use Shortcuts instead of changing your security settings. Use either method, not both. To disable the built-in watcher when disconnected, right-click the BudsPanel icon or use Login Items & Extensions.
+Apple-signed builds can use **All settings → Built-in connection watcher** instead. If macOS asks, authorize it in **System Settings → General → Login Items & Extensions**. Ad-hoc builds do not offer this switch; use Shortcuts instead of changing your security settings. Use either method, not both. To disable the built-in watcher when disconnected, right-click the MyBuds icon or use Login Items & Extensions.
 
 ### Bluetooth permission on macOS
 
-An unchanged authorized copy normally reconnects without asking again. The default local build uses an ad-hoc signature. Rebuilding can change its code identity, so macOS may ask again even with the same name. BudsPanel checks authorization before starting the manager. Undecided access waits for an explicit click. A denied request leads to settings.
+An unchanged authorized copy normally reconnects without asking again. The default local build uses an ad-hoc signature. Rebuilding can change its code identity, so macOS may ask again even with the same name. MyBuds checks authorization before starting the manager. Undecided access waits for an explicit click. A denied request leads to settings.
 
 For repeat builds, pass an existing, consistent Apple code-signing identity. Set `CODE_SIGN_IDENTITY` to its exact name or certificate fingerprint before running `bash build.sh`. The script uses the selected identity and verifies the result. It never installs a certificate or modifies privacy settings. See [Apple’s explanation of signing requirements](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements) and [Bluetooth authorization](https://developer.apple.com/documentation/corebluetooth/cbmanager/authorization-swift.type.property).
 
@@ -68,21 +72,21 @@ Development and device testing focused on SM-R640 firmware R640XXU0AZD2. The Mac
 - Dialogue boost and loudness normalization were read back across reconnects. Their audible effect on Mac playback has not been measured.
 - The Buds acknowledged changing the head-tracking flag. The Mac received live orientation data. The spatial switches do not add Samsung's system-wide 360 Audio renderer.
 - Gaming mode and nod or shake shortcuts are experimental. The UI indicates the request. Latency improvements and gesture recognition remain unverified.
-- Adapt Sound is read-only. BudsPanel can display the current setting but cannot create or edit the personalized profile.
+- Adapt Sound is read-only. MyBuds can display the current setting but cannot create or edit the personalized profile.
 - Samsung Seamless Codec (24-bit/96 kHz), Galaxy Auto Switch, and Galaxy AI translation depend on supported Galaxy devices or services. The local ring tool is not the Samsung Find network. See [Samsung's feature and platform notes](https://www.samsung.com/us/audio-sound/galaxy-buds4-pro/).
-- For firmware updates, **All settings → About** shows the installed version and links to [Samsung's update guide](https://www.samsung.com/in/support/mobile-devices/update-samsung-galaxy-buds-software/). BudsPanel does not send firmware updates.
+- For firmware updates, **All settings → About** shows the installed version and links to [Samsung's update guide](https://www.samsung.com/in/support/mobile-devices/update-samsung-galaxy-buds-software/). MyBuds does not send firmware updates.
 
 ## Development and privacy
 
 - `bash test.sh` runs offline packet, state, profile, battery refresh timing, charging and slider tests.
-- `BudsPanel.app/Contents/MacOS/BudsPanel --preview .build/previews` renders sample screens without a Bluetooth session.
-- Quit a running copy before using `BudsPanel.app/Contents/MacOS/BudsPanel --probe` to inspect a paired device for ten seconds. Append `--capture .build/live` for live renders. Diagnostics may include the Bluetooth name and firmware. Review them before sharing.
+- `MyBuds.app/Contents/MacOS/MyBuds --preview .build/previews` renders sample screens without a Bluetooth session.
+- Quit a running copy before using `MyBuds.app/Contents/MacOS/MyBuds --probe` to inspect a paired device for ten seconds. Append `--capture .build/live` for live renders. Diagnostics may include the Bluetooth name and firmware. Review them before sharing.
 - `bash Tools/artwork.sh` regenerates the icon and original fallback illustration from the drawing code. All required artwork is checked in.
 - App preset rules and preferences are local. No device logs, extracted APKs, Samsung artwork or personal screenshots are included in this repository.
 
 ## Credits and license
 
-BudsPanel is a modified version of [Budsy by Vedat Kılıç](https://github.com/vedatkilic/budsy/tree/c2b4ebb50638daa320a05261831a57be6744d37e). Its native menu bar architecture, Bluetooth transport, settings views and localization resources provided the starting point. The original copyright notice and [MIT license](LICENSE) are retained.
+MyBuds is a modified version of [Budsy by Vedat Kılıç](https://github.com/vedatkilic/budsy/tree/c2b4ebb50638daa320a05261831a57be6744d37e). Its native menu bar architecture, Bluetooth transport, settings views and localization resources provided the starting point. The original copyright notice and [MIT license](LICENSE) are retained.
 
 Thank you to [Tim Schneeberger and the GalaxyBudsClient contributors](https://github.com/timschneeb/GalaxyBudsClient) for their public protocol research. The [extended status decoder](https://github.com/timschneeb/GalaxyBudsClient/blob/89fb91e2c8e6a05975691f2133b750cfb4a1fce8/GalaxyBudsClient/Message/Decoder/ExtendedStatusUpdateDecoder.cs) and [Buds4 Pro fixtures](https://github.com/timschneeb/GalaxyBudsClient/tree/89fb91e2c8e6a05975691f2133b750cfb4a1fce8/GalaxyBudsClient.Tests/Buds4Pro) helped cross-check the SM-R640 layout.
 

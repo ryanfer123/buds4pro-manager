@@ -3,12 +3,11 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    // Keep the existing IPC name so a reopened old build hands off to MyBuds.
     private static let showPanelNotification = Notification.Name("local.ryanfernandes.budspanel.showPanel")
-    /// The identifiers used before 1.3.0 and before the BudsPanel rename. A copy
-    /// of either build may still be running (a stale login item, say), and it
-    /// holds the one RFCOMM channel to the buds — so it counts as "already
-    /// running" for the single-instance check even though its bundle id no
-    /// longer matches ours.
+
+    /// Older upstream forks used different identifiers but may still be
+    /// holding the single RFCOMM channel (for example, as a stale login item).
     private static let legacyBundleIdentifiers = ["com.nivorbit.budsapp", "com.nivorbit.galaxybuds"]
 
     private var statusBarController: StatusBarController?
@@ -117,7 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let appMenu = NSMenu()
         appMenu.addItem(
-            withTitle: String(localized: "Quit BudsPanel"),
+            withTitle: String(localized: "Quit MyBuds"),
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         )

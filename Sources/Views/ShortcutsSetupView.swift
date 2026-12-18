@@ -35,7 +35,7 @@ struct ShortcutsSetupView: View {
                             .font(.callout).foregroundStyle(.secondary)
                     }
                 } else {
-                    Text("On this Mac, you can open BudsPanel manually or use Launch at login in All settings instead.")
+                    Text("On this Mac, you can open MyBuds manually or use Launch at login in All settings instead.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }
@@ -54,7 +54,7 @@ struct ShortcutsSetupView: View {
                 Text("Requires macOS 26 Tahoe or later.")
                     .font(.callout).foregroundStyle(.secondary)
                 if supportsBluetoothAutomation {
-                    Text("Set it up once in Shortcuts by choosing your own paired earbuds. BudsPanel does not create or turn on the automation for you.")
+                    Text("Set it up once in Shortcuts by choosing your own paired earbuds. MyBuds does not create or turn on the automation for you.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }
@@ -64,13 +64,13 @@ struct ShortcutsSetupView: View {
     private var steps: some View {
         VStack(alignment: .leading, spacing: 12) {
             step(1, "Create a shortcut",
-                 "In Shortcuts, create a new shortcut. Add **Open App** and select **BudsPanel**.")
+                 "In Shortcuts, create a new shortcut. Add **Open App** and select **MyBuds**.")
             step(2, "Add the Bluetooth trigger",
                  "Search for Bluetooth in the action library. Choose **Bluetooth** under **Automation**, not Set Bluetooth.")
             step(3, "Choose your earbuds",
                  "Select only your paired Galaxy Buds and set the trigger to **Connected**. Expand the trigger and leave **Enabled** on and **Confirm Before Run** off. Close the editor.")
             step(4, "Try it",
-                 "Quit BudsPanel, then disconnect and reconnect your earbuds. To turn it off later, disable it in Shortcuts → Automation.")
+                 "Quit MyBuds, then disconnect and reconnect your earbuds. To turn it off later, disable it in Shortcuts → Automation.")
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

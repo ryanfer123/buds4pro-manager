@@ -7,11 +7,11 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>BudsPanel</string>
+	<string>MyBuds</string>
 	<key>CFBundleExecutable</key>
-	<string>BudsPanel</string>
+	<string>MyBuds</string>
 	<key>CFBundleIconFile</key>
-	<string>BudsPanel</string>
+	<string>MyBuds</string>
 	<key>CFBundleIdentifier</key>
 	<string>local.ryanfernandes.budspanel</string>
 	<key>CFBundleInfoDictionaryVersion</key>
@@ -31,7 +31,7 @@
 		<string>ko</string>
 	</array>
 	<key>CFBundleName</key>
-	<string>BudsPanel</string>
+	<string>MyBuds</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -48,6 +48,6 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>BudsPanel uses Bluetooth to read earbud batteries and adjust listening settings on your paired Galaxy Buds.</string>
+	<string>MyBuds uses Bluetooth to read earbud batteries and adjust listening settings on your paired Galaxy Buds.</string>
 </dict>
 </plist>

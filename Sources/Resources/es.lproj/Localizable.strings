@@ -1,4 +1,4 @@
-"Welcome to BudsPanel" = "Bienvenido a BudsPanel";
+"Welcome to MyBuds" = "Bienvenido a MyBuds";
 "Connect your Samsung Galaxy Buds\nfor battery info, ANC controls, and more." = "Conecta tus Samsung Galaxy Buds\npara ver la batería, control ANC y más.";
 "Get Started" = "Comenzar";
 "Select Your Model" = "Selecciona tu modelo";
@@ -43,7 +43,7 @@
 "Find Buds" = "Buscar";
 "Stop Find" = "Detener";
 "Couldn't find the Galaxy Buds control service. Try removing and re-pairing the earbuds in System Settings → Bluetooth." = "No se encontró el servicio de control de los Galaxy Buds. Prueba a eliminar y volver a emparejar los auriculares en Ajustes del sistema → Bluetooth.";
-"Bluetooth permission denied. Allow BudsPanel under System Settings → Privacy & Security → Bluetooth." = "Permiso de Bluetooth denegado. Permite BudsPanel en Ajustes del sistema → Privacidad y seguridad → Bluetooth.";
+"Bluetooth permission denied. Allow MyBuds under System Settings → Privacy & Security → Bluetooth." = "Permiso de Bluetooth denegado. Permite MyBuds en Ajustes del sistema → Privacidad y seguridad → Bluetooth.";
 "Bluetooth is off. Please turn it on." = "El Bluetooth está apagado. Por favor, actívalo.";
 "Listen mode" = "Modo de escucha";
 "Play sound" = "Reproducir sonido";
@@ -101,7 +101,7 @@
 "Adjust fit" = "Ajustar";
 "Test failed" = "Prueba fallida";
 "Quit" = "Salir";
-"Quit BudsPanel" = "Salir de BudsPanel";
+"Quit MyBuds" = "Salir de MyBuds";
 
 "To phone" = "Al teléfono";
 "Audio on phone" = "Audio en el teléfono";
@@ -177,6 +177,6 @@
 
 /* App version and updates */
 "Version" = "Versión";
-"BudsPanel %@ is available" = "BudsPanel %@ está disponible";
+"MyBuds %@ is available" = "MyBuds %@ está disponible";
 "Download update" = "Descargar actualización";
-"BudsPanel is up to date." = "BudsPanel está actualizado.";
+"MyBuds is up to date." = "MyBuds está actualizado.";

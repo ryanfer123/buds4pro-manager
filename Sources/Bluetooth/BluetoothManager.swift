@@ -1476,7 +1476,7 @@ extension BluetoothManager: CBCentralManagerDelegate {
                 self.isScanning = false
                 self.pendingScan = false
                 self.connectionError = String(
-                    localized: "Bluetooth permission denied. Allow BudsPanel under System Settings → Privacy & Security → Bluetooth.")
+                    localized: "Bluetooth permission denied. Allow MyBuds under System Settings → Privacy & Security → Bluetooth.")
             case .poweredOff:
                 self.access = .poweredOff
                 self.bluetoothReady = false

@@ -36,9 +36,9 @@ struct MenuPopoverView: View {
 
     private var connectionCopy: (title: String, body: String, action: String) {
         switch bluetooth.access {
-        case .ask: return ("Connect your Buds", "Allow Bluetooth so BudsPanel can read battery levels and control your paired earbuds.", "Allow Bluetooth")
+        case .ask: return ("Connect your Buds", "Allow Bluetooth so MyBuds can read battery levels and control your paired earbuds.", "Allow Bluetooth")
         case .awaiting: return ("Waiting for permission", "Choose Allow in the macOS Bluetooth dialog.", "Waiting…")
-        case .denied: return ("Bluetooth access is off", "Enable BudsPanel in Privacy & Security → Bluetooth.", "Open Privacy Settings")
+        case .denied: return ("Bluetooth access is off", "Enable MyBuds in Privacy & Security → Bluetooth.", "Open Privacy Settings")
         case .poweredOff: return ("Bluetooth is off", "Turn on Bluetooth to connect your Galaxy Buds.", "Bluetooth Settings")
         case .unavailable: return ("Bluetooth unavailable", "Check your Mac’s Bluetooth settings.", "Bluetooth Settings")
         case .checking: return ("Checking Bluetooth", "Looking for your paired Galaxy Buds.", "Checking…")

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Developer aid: `BudsPanel --preview <dir>` renders the panel views to PNGs
+/// Developer aid: `MyBuds --preview <dir>` renders the panel views to PNGs
 /// against a stand-in connected device and exits, without touching Bluetooth
 /// or the screen. Lets layout changes be checked in both appearances from a
 /// script instead of by screenshotting a live panel that closes on the first

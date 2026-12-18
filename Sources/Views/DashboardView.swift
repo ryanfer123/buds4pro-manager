@@ -129,7 +129,7 @@ struct DashboardView: View {
             .disabled(batteryAlerts.isRequestingPermission)
         }
         if batteryAlerts.permissionDenied {
-            GlassFootnote(text: "Allow BudsPanel in System Settings → Notifications, then try again.")
+            GlassFootnote(text: "Allow MyBuds in System Settings → Notifications, then try again.")
         }
         Button { showsShortcutsSetup = true } label: {
             HStack(spacing: 10) {
@@ -162,12 +162,12 @@ struct DashboardView: View {
                 .disabled(connectionLaunch == .unavailable)
             }
             if connectionLaunch == .needsApproval {
-                GlassFootnote(text: "Allow BudsPanel in Login Items & Extensions to finish setup.")
+                GlassFootnote(text: "Allow MyBuds in Login Items & Extensions to finish setup.")
                 GlassActionButton(title: "Open Login Items", prominent: false) {
                     ConnectionAutoLaunch.openSettings()
                 }
             } else if connectionLaunchError || connectionLaunch == .unavailable {
-                GlassFootnote(text: "The background item is unavailable. Open BudsPanel from Applications and try again.")
+                GlassFootnote(text: "The background item is unavailable. Open MyBuds from Applications and try again.")
             }
         }
         row("Launch at login", icon: "power", color: .gray) {

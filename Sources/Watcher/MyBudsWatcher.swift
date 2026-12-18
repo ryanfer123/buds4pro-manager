@@ -4,13 +4,13 @@ import Darwin
 
 @MainActor
 @main
-enum BudsPanelWatcher {
+enum MyBudsWatcher {
     private static let appID = "local.ryanfernandes.budspanel"
     private static var policy = BudsLaunchPolicy()
 
     static func main() {
         guard let bundle = containingApp() else {
-            NSLog("BudsPanel watcher: enclosing app bundle could not be located")
+            NSLog("MyBuds watcher: enclosing app bundle could not be located")
             return
         }
         // Read-only smoke test; does not open the app or register a service.
@@ -31,7 +31,7 @@ enum BudsPanelWatcher {
             config.arguments = ["--connection-launch"]
             NSWorkspace.shared.openApplication(at: bundle, configuration: config) { app, error in
                 guard error != nil || app == nil else { return }
-                NSLog("BudsPanel watcher: could not open BudsPanel")
+                NSLog("MyBuds watcher: could not open MyBuds")
                 Task { @MainActor in policy.launchFailed(connection: token) }
             }
         }

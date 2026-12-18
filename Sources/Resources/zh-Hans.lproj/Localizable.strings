@@ -1,4 +1,4 @@
-"Welcome to BudsPanel" = "欢迎使用 BudsPanel";
+"Welcome to MyBuds" = "欢迎使用 MyBuds";
 "Connect your Samsung Galaxy Buds\nfor battery info, ANC controls, and more." = "连接你的三星 Galaxy Buds，\n查看电量、控制 ANC 等。";
 "Get Started" = "开始";
 "Select Your Model" = "选择你的型号";
@@ -43,7 +43,7 @@
 "Find Buds" = "查找耳机";
 "Stop Find" = "停止查找";
 "Couldn't find the Galaxy Buds control service. Try removing and re-pairing the earbuds in System Settings → Bluetooth." = "未找到 Galaxy Buds 控制服务。请尝试在系统设置 → 蓝牙中移除并重新配对耳机。";
-"Bluetooth permission denied. Allow BudsPanel under System Settings → Privacy & Security → Bluetooth." = "蓝牙权限被拒绝。请在系统设置 → 隐私与安全性 → 蓝牙中允许 BudsPanel。";
+"Bluetooth permission denied. Allow MyBuds under System Settings → Privacy & Security → Bluetooth." = "蓝牙权限被拒绝。请在系统设置 → 隐私与安全性 → 蓝牙中允许 MyBuds。";
 "Bluetooth is off. Please turn it on." = "蓝牙已关闭。请将其打开。";
 "Listen mode" = "聆听模式";
 "Play sound" = "播放声音";
@@ -101,7 +101,7 @@
 "Adjust fit" = "调整佩戴";
 "Test failed" = "测试失败";
 "Quit" = "退出";
-"Quit BudsPanel" = "退出 BudsPanel";
+"Quit MyBuds" = "退出 MyBuds";
 
 "To phone" = "发送到手机";
 "Audio on phone" = "音频在手机上";
@@ -177,6 +177,6 @@
 
 /* App version and updates */
 "Version" = "版本";
-"BudsPanel %@ is available" = "BudsPanel %@ 现已推出";
+"MyBuds %@ is available" = "MyBuds %@ 现已推出";
 "Download update" = "下载更新";
-"BudsPanel is up to date." = "BudsPanel 已是最新版本。";
+"MyBuds is up to date." = "MyBuds 已是最新版本。";
