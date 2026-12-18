@@ -149,8 +149,8 @@ struct DashboardView: View {
             GlassActionButton(title: "Open Login Items", prominent: false) {
                 ConnectionAutoLaunch.openSettings()
             }
-        } else if connectionLaunchError {
-            GlassFootnote(text: "Couldn’t change the background item. Open BudsPanel from Applications and try again.")
+        } else if connectionLaunchError || connectionLaunch == .unavailable {
+            GlassFootnote(text: "The background item is unavailable. Open BudsPanel from Applications and try again.")
         }
         row("Launch at login", icon: "power", color: .gray) {
             Toggle("", isOn: Binding(

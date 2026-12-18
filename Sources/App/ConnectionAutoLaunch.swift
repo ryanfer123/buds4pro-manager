@@ -29,7 +29,7 @@ enum ConnectionAutoLaunch {
         case .enabled: .on
         case .requiresApproval: .needsApproval
         case .notRegistered: hasTeamSignature ? .off : .needsSigning
-        default: .unavailable
+        default: hasTeamSignature ? .unavailable : .needsSigning
         }
     }
 
