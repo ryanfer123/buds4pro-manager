@@ -356,8 +356,20 @@ struct MenuPopoverView: View {
     private var footer: some View {
         HStack(spacing: 15) {
             if bluetooth.isConnected {
-                Button(action: openDetail) { Label("All settings", systemImage: "gearshape") }
-                    .disabled(!bluetooth.canControl)
+                Button(action: openDetail) {
+                    HStack(spacing: 7) {
+                        Image(systemName: "gearshape.fill").font(.system(size: 15))
+                        Text("All Settings").font(.system(size: 13, weight: .semibold))
+                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+                    }
+                    .foregroundStyle(tint)
+                    .padding(.horizontal, 13).frame(height: 34)
+                    .background(Color.accentColor.opacity(scheme == .dark ? 0.19 : 0.11), in: Capsule())
+                }
+                .buttonStyle(GlassRowButtonStyle(radius: 17))
+                .disabled(!bluetooth.canControl)
+                .opacity(bluetooth.canControl ? 1 : 0.5)
+                .accessibilityLabel("All Settings")
                 Spacer()
                 Button("Disconnect") { bluetooth.handOffToPhone() }.help("Release audio so your phone can connect")
                 Divider().frame(height: 14)

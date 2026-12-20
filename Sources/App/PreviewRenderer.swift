@@ -45,7 +45,14 @@ enum PreviewRenderer {
                        name: "custom-hover-\(suffix)", appearance: appearance, into: directory)
                 let dual = BluetoothManager()
                 dual.enterDemoMode()
-                dual.multipoint.previewConfirmed()
+                bluetooth.multipoint.preview(.confirmed)
+                dual.multipoint.preview(.idle)
+                render(MultipointView(bluetooth: dual) {}.modifier(PanelChrome()),
+                       name: "dual-off-\(suffix)", appearance: appearance, into: directory)
+                dual.multipoint.preview(.unconfirmed)
+                render(MultipointView(bluetooth: dual) {}.modifier(PanelChrome()),
+                       name: "dual-error-\(suffix)", appearance: appearance, into: directory)
+                dual.multipoint.preview(.confirmed)
                 render(MultipointView(bluetooth: dual) {}.modifier(PanelChrome()),
                        name: "dual-setup-\(suffix)", appearance: appearance, into: directory)
                 let standard = BluetoothManager()

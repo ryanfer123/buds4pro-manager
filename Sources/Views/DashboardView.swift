@@ -42,10 +42,16 @@ struct DashboardView: View {
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 header
-                Color.clear.frame(height: 10)
-                pageRows
-                Color.clear.frame(height: 10)
-                VStack(spacing: 1) { appRows }.padding(6).groupedSettings()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        settingsGroup("Earbuds") { pageRows }
+                        settingsGroup("MyBuds") { appRows }
+                    }
+                    .padding(.horizontal, 5).padding(.vertical, 4)
+                }
+                .frame(maxHeight: DetailLayout.height)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, -5)
             }
             .padding(.vertical, 10)
             .padding(.horizontal, 13)
@@ -64,7 +70,7 @@ struct DashboardView: View {
         HStack(spacing: 10) {
             Button(action: onBack) {
                 Image(systemName: "chevron.backward").foregroundStyle(Color.accentColor).font(.headline).frame(width: 32, height: 32).budGlass(radius: 16, interactive: true)
-            }.buttonStyle(.plain).help("Quick controls")
+            }.buttonStyle(.plain).help("Quick controls").accessibilityLabel("Back to quick controls")
             VStack(alignment: .leading, spacing: 2) {
                 Text("Settings").font(.system(size: 19, weight: .semibold, design: .rounded))
                 Text(verbatim: bluetooth.connectedName ?? bluetooth.connectedModel?.rawValue ?? "Galaxy Buds")
@@ -75,32 +81,42 @@ struct DashboardView: View {
                     showsCase: bluetooth.connectedModel?.supportsCaseBattery == true)
             }
             Spacer(minLength: 0)
-            BudsArt(model: status.settings.modelID, side: status.bothDocked ? .docked : .outer)
+            BudsArt(model: bluetooth.artworkID, side: status.bothDocked ? .docked : .outer)
                 .frame(width: 78, height: 56)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
     }
 
+    private func settingsGroup(_ title: LocalizedStringKey, @ViewBuilder rows: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.secondary).padding(.leading, 13)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 1) { rows() }.padding(5).groupedSettings()
+        }
+    }
+
+    @ViewBuilder
     private var pageRows: some View {
-        VStack(spacing: 1) {
-            pageRow("Sound & ANC", icon: "ear.badge.waveform", color: .blue, value: status.noiseControlMode.shortName) { showSoundAnc = true }
-            pageRow("Equalizer", icon: "slider.vertical.3", color: .indigo, value: status.equalizerPreset.displayName, curve: status.curve) { showEqualizer = true }
-            pageRow("Earbud controls", icon: "hand.tap.fill", color: .blue) { showEarbudControls = true }
-            pageRow("Motion & gaming", icon: "person.wave.2.fill", color: .indigo) { showMotion = true }
-            pageRow("Find earbuds", icon: "location.viewfinder", color: .green) { showFindMyEarbuds = true }
-            if bluetooth.connectedModel == .buds4Pro {
-                pageRow("Mac & Galaxy phone", icon: "laptopcomputer.and.iphone", color: .teal, value: bluetooth.multipoint.enabled ? "On" : "Off") { showMultipoint = true }
-            }
-            pageRow("About", icon: "info", color: .gray, value: bluetooth.connectedModel?.modelNumber) { showAbout = true }
-        }.padding(6).groupedSettings()
+        pageRow("Sound & ANC", icon: "ear.badge.waveform", color: .blue, value: status.noiseControlMode.shortName) { showSoundAnc = true }
+        pageRow("Equalizer", icon: "slider.vertical.3", color: .indigo, value: status.equalizerPreset.displayName, curve: status.curve) { showEqualizer = true }
+        pageRow("Earbud controls", icon: "hand.tap.fill", color: .blue) { showEarbudControls = true }
+        pageRow("Motion & gaming", icon: "person.wave.2.fill", color: .indigo) { showMotion = true }
+        if bluetooth.connectedModel == .buds4Pro {
+            pageRow("Mac & Galaxy phone", icon: "laptopcomputer.and.iphone", color: .teal,
+                    value: bluetooth.multipoint.settingsSummary) { showMultipoint = true }
+        }
+        pageRow("Find earbuds", icon: "location.viewfinder", color: .green) { showFindMyEarbuds = true }
+        pageRow("About", icon: "info", color: .gray, value: bluetooth.connectedModel?.modelNumber) { showAbout = true }
+        disconnect
     }
 
     // MARK: - App
 
     @ViewBuilder
     private var appRows: some View {
-        row("Menu bar shows", icon: "menubar.rectangle", color: .blue) {
+        row("Menu bar icon", icon: "menubar.rectangle", color: .blue) {
             Menu {
                 ForEach(MenuBarDisplay.allCases) { option in
                     Button {
@@ -120,7 +136,7 @@ struct DashboardView: View {
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
         }
         row("Hide icon while disconnected", icon: "eye.slash", color: .gray) {
-            Toggle("", isOn: Binding(
+            Toggle("Hide icon while disconnected", isOn: Binding(
                 get: { hidesWhenDisconnected },
                 set: { hidesWhenDisconnected = $0; MenuBarPreferences.hidesWhenDisconnected = $0 }
             ))
@@ -179,12 +195,15 @@ struct DashboardView: View {
             }
         }
         row("Launch at login", icon: "power", color: .gray) {
-            Toggle("", isOn: Binding(
+            Toggle("Launch at login", isOn: Binding(
                 get: { launchAtLogin },
                 set: { launchAtLogin = $0; LaunchAtLogin.set($0) }
             ))
             .labelsHidden().toggleStyle(PanelSwitch()).controlSize(.small)
         }
+    }
+
+    private var disconnect: some View {
         Button { bluetooth.disconnect() } label: {
             HStack(spacing: 10) {
                 glyph("eject.fill", color: .gray)
@@ -198,10 +217,6 @@ struct DashboardView: View {
     }
 
     // MARK: - Building blocks
-
-    private var sectionDivider: some View {
-        Divider().padding(.horizontal, 4).padding(.vertical, 7)
-    }
 
     private func row<Trailing: View>(
         _ title: LocalizedStringKey, subtitle: LocalizedStringKey? = nil,
@@ -232,7 +247,7 @@ struct DashboardView: View {
                     EQLine(bands: curve).stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1.7, lineCap: .round))
                         .frame(width: 48, height: 22).accessibilityHidden(true)
                 }
-                if let value { Text(verbatim: value).font(.callout).foregroundStyle(.secondary) }
+                if let value { Text(verbatim: value).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.tertiary)
@@ -241,10 +256,10 @@ struct DashboardView: View {
         .buttonStyle(GlassRowButtonStyle())
     }
 
-    /// The coloured disc the system's Bluetooth panel puts before a device.
     private func glyph(_ symbol: String, color: Color) -> some View {
         Image(systemName: symbol)
             .font(.system(size: 11, weight: .semibold))
+            .accessibilityHidden(true)
             .foregroundStyle(.white)
             .frame(width: 24, height: 24)
             .background(color.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))

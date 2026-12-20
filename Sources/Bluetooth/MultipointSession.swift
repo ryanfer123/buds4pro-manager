@@ -30,11 +30,11 @@ final class MultipointSession: NSObject, IOBluetoothRFCOMMChannelDelegate {
     @ObservationIgnored private var advertised = false
     @ObservationIgnored private var generation = 0
 
-    func previewConfirmed() {
+    func preview(_ state: Phase) {
         guard CommandLine.arguments.contains("--preview") else { return }
-        enabled = true
-        automatic = true
-        phase = .confirmed
+        enabled = state != .idle
+        automatic = enabled
+        phase = state
     }
 
     func setEnabled(_ value: Bool) {
