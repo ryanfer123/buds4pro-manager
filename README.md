@@ -160,6 +160,12 @@ Want to help test? [Open a GitHub issue](https://github.com/ryanfer123/buds4pro-
 - `bash Tools/artwork.sh` regenerates the icon and original fallback illustration from the drawing code. All required artwork is checked in.
 - App preset rules and preferences are local. The repository contains sample UI screenshots. Device logs, APKs, original Samsung gallery files and personal screenshots stay out of Git.
 
+### Website and release checks
+
+The static site in `site/` is served by Vercel. The preview and EQ demo run locally in the browser without device permissions. **Check your download** reads the selected file only if its size matches the release, then compares a SHA-256 digest locally. The site’s content security policy blocks script-initiated network connections. The website and GitHub still receive ordinary page and download requests.
+
+For each release, update the versioned links, digest and byte count in `site/index.html`, then run `node Tests/site.mjs path/to/MyBuds-1.3.1-macOS-arm64.dmg` on the downloaded release with Node 20 or later. Use the actual release filename.
+
 ## Credits and license
 
 MyBuds is a modified version of [Budsy by Vedat Kılıç](https://github.com/vedatkilic/budsy/tree/c2b4ebb50638daa320a05261831a57be6744d37e). Its native menu bar architecture, Bluetooth transport, settings views and localization resources provided the starting point. The original copyright notice and [MIT license](LICENSE) are retained.
@@ -170,6 +176,6 @@ The Mac and Galaxy phone feature draws on [id6917824’s multipoint research and
 
 The SM-R540 implementation references the [Buds4 device specification](https://github.com/timschneeb/GalaxyBudsClient/blob/89fb91e2c8e6a05975691f2133b750cfb4a1fce8/GalaxyBudsClient/Model/Specifications/Buds4DeviceSpec.cs), the [shorter Buds4 status test](https://github.com/timschneeb/GalaxyBudsClient/blob/89fb91e2c8e6a05975691f2133b750cfb4a1fce8/GalaxyBudsClient.Tests/Buds4Pro/ExtendedStatusUpdateTests.cs) and [Samsung’s feature matrix](https://image-us.samsung.com/us/wearables/galaxy-buds4/images/Buds4_Series_Available_Features_by_Device.pdf).
 
-Product photography included in the 1.3.1 download and shown in the UI previews belongs to Samsung Electronics. The optional script references Samsung’s [Buds4](https://www.samsung.com/us/audio-sound/galaxy-buds4/), [Buds4 Pro](https://www.samsung.com/us/audio-sound/galaxy-buds4-pro/) and [UK black Pro](https://www.samsung.com/uk/audio-sound/galaxy-buds/galaxy-buds4-pro-black-sm-r640nzkaeub/) galleries. Samsung images are outside the project’s MIT license.
+Product photography included in the 1.3.1 download and shown in the UI previews and website belongs to Samsung Electronics. The optional script references Samsung’s [Buds4](https://www.samsung.com/us/audio-sound/galaxy-buds4/), [Buds4 Pro](https://www.samsung.com/us/audio-sound/galaxy-buds4-pro/) and [UK black Pro](https://www.samsung.com/uk/audio-sound/galaxy-buds/galaxy-buds4-pro-black-sm-r640nzkaeub/) galleries. Samsung images are outside the project’s MIT license.
 
 Buds4 series interoperability work also drew on local analysis of Samsung Galaxy Wearable and the separate Galaxy Buds plugin (`com.samsung.accessory.budsunitemgr`, version 9.0.10.3700) using [JADX](https://github.com/skylot/jadx), plus tests on paired hardware. The repository contains the Swift implementation. Samsung and Galaxy Buds are trademarks of Samsung Electronics. This is an independent project with no Samsung affiliation or endorsement.
