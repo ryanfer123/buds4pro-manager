@@ -13,7 +13,7 @@ struct AboutView: View {
     private var status: BudsStatus { bluetooth.status }
 
     private var tint: Color { .accentColor }
-    private var supportsFitTest: Bool { bluetooth.connectedModel?.supportsAdaptiveANC == true }
+    private var supportsFitTest: Bool { bluetooth.connectedModel == .buds4Pro }
 
     var body: some View {
         DetailPage(title: "About", onBack: {
@@ -46,7 +46,7 @@ struct AboutView: View {
                     .padding(.bottom, 5)
                     .help("Open Samsung Support in your browser")
             }
-            infoRow("Model number", value: "SM-R640")
+            infoRow("Model number", value: bluetooth.connectedModel?.modelNumber ?? "—")
             infoRow("Finish", value: status.deviceColor.displayName)
             GlassToggleRow(title: "Seamless earbud connection", subtitle: "Allow other paired devices to connect", isOn: status.seamlessConnectionEnabled) {
                 bluetooth.setSeamlessConnection($0)

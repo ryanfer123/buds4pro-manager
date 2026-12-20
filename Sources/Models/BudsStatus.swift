@@ -9,8 +9,9 @@ final class BudsStatus: @unchecked Sendable {
     private(set) var caseCharging = false
     private(set) var isLeftCharging = false
     private(set) var isRightCharging = false
-    var pro = R640()
+    var settings = Buds4Settings()
 
+    var bothDocked: Bool { placementLeft.isInCase && placementRight.isInCase }
     var docked: Bool { placementLeft.isInCase || placementRight.isInCase }
     var caseLive: Bool { docked && (batteryCase > 0 || caseCharging) }
     var displayedCaseLevel: Int { caseLive ? batteryCase : lastCaseReading?.percent ?? 0 }

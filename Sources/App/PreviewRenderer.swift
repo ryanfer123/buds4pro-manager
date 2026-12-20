@@ -28,6 +28,26 @@ enum PreviewRenderer {
             render(MenuPopoverView(bluetooth: bluetooth) {},
                    name: "quick-\(suffix)", appearance: appearance, into: directory)
             if CommandLine.arguments.contains("--preview") {
+                for phase in [0.0, 0.32, 0.54, 0.75, 1.0] {
+                    render(BudsLiftFrame(model: 359, side: .inner, phase: phase)
+                        .frame(width: 220, height: 160).padding(20).modifier(PanelChrome()),
+                           name: "lift-\(phase)-\(suffix)", appearance: appearance, into: directory)
+                }
+                let standard = BluetoothManager()
+                standard.enterDemoMode(model: .buds4)
+                render(MenuPopoverView(bluetooth: standard) {},
+                       name: "standard-status-\(suffix)", appearance: appearance, into: directory)
+                standard.enableBuds4Controls()
+                standard.status.noiseControlMode = .ambient
+                standard.status.ambientSoundVolume = 1
+                render(MenuPopoverView(bluetooth: standard) {},
+                       name: "standard-\(suffix)", appearance: appearance, into: directory)
+                render(SoundAncView(bluetooth: standard) {}.modifier(PanelChrome()),
+                       name: "standard-sound-\(suffix)", appearance: appearance, into: directory)
+
+                standard.isConnected = false
+                render(MenuPopoverView(bluetooth: standard) {},
+                       name: "disconnected-standard-\(suffix)", appearance: appearance, into: directory)
                 let disconnected = BluetoothManager()
                 disconnected.enterDemoMode()
                 disconnected.isConnected = false
@@ -51,7 +71,7 @@ enum PreviewRenderer {
                 let partial = BluetoothManager()
                 partial.enterDemoMode()
                 partial.status = BudsStatus()
-                partial.status.pro.modelID = 359
+                partial.status.settings.modelID = 359
                 partial.status.updatePower(left: 12, right: 255, placement: 0x10, caseLevel: 255, flags: 0)
                 render(MenuPopoverView(bluetooth: partial) {},
                        name: "partial-battery-\(suffix)", appearance: appearance, into: directory)

@@ -24,7 +24,7 @@ swiftc -parse-as-library \
   Sources/Models/BudsModel.swift \
   Sources/Models/LevelScale.swift \
   Sources/Models/LowBatteryAlertPolicy.swift \
-  Sources/Models/R640.swift \
+  Sources/Models/Buds4Settings.swift \
   Sources/Models/BudsStatus.swift \
   Sources/Models/NoiseControlMode.swift \
   Sources/Models/FocusEQ.swift \
@@ -37,6 +37,7 @@ swiftc -parse-as-library \
   Sources/Bluetooth/SppMessage.swift \
   Sources/Bluetooth/BluetoothManager.swift \
   Sources/App/PreviewRenderer.swift \
+  Sources/Views/BudsArt.swift \
   Sources/Views/GlassKit.swift \
   Sources/Views/AncStrengthStepper.swift \
   Sources/Views/ListenModePicker.swift \
@@ -80,9 +81,8 @@ cp Sources/Resources/Info.plist "$APP_BUNDLE/Contents/"
 cp LICENSE "$APP_BUNDLE/Contents/Resources/Budsy-LICENSE.txt"
 cp Sources/Resources/{MyBuds.icns,BudsPair.png} "$APP_BUNDLE/Contents/Resources/"
 
-# Optional product artwork from the local Samsung package.
-for color in black white apricot; do
-  art=".research/plugin/decoded/resources/res/drawable/home_image_bach_${color}.png"
+# Optional local resources, kept outside the repository.
+for art in .build/samsung-artwork/Buds-*.png .build/local-icons/{MyBuds.icns,Buds4ProStatusGlyph.png}; do
   if [ -f "$art" ]; then cp "$art" "$APP_BUNDLE/Contents/Resources/"; fi
 done
 

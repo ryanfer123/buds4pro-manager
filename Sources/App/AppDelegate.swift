@@ -32,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let args = CommandLine.arguments
             if let i = args.firstIndex(of: "--capture"), args.indices.contains(i+1) {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
-                    if self.bluetooth.status.pro.hasStatus {
+                    if self.bluetooth.status.settings.hasStatus {
                         PreviewRenderer.renderPanels(self.bluetooth, directory: URL(fileURLWithPath: args[i+1]))
                     }
                 }

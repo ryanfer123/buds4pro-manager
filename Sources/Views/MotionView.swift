@@ -18,7 +18,7 @@ struct MotionView: View {
                     }
                 }.frame(width: 80, height: 80)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Live head movement").font(.headline)
+                    Text("Head movement").font(.headline)
                     Text(bluetooth.motionActive ? (bluetooth.angle == nil ? "Waiting for motion data…" : "Rotation from your starting position") : "Face forward, then turn your head.")
                         .foregroundStyle(.secondary).font(.callout)
                     HStack {
@@ -30,8 +30,8 @@ struct MotionView: View {
                 }
                 Spacer(minLength: 0)
             }.padding(16).background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 16)).padding(8)
-            GlassFootnote(text: "Motion stays on this Mac. Preview stops after one minute or when you leave this screen.")
-            if let spatial = bluetooth.status.pro.spatial {
+            GlassFootnote(text: "Preview ends after a minute or when you leave.")
+            if let spatial = bluetooth.status.settings.spatial {
                 GlassDivider()
                 GlassSection(title: "Earbud preferences") {
                     GlassToggleRow(title: "360 Audio", isOn: spatial.first) { bluetooth.setSpatial(enabled: $0) }
@@ -42,16 +42,16 @@ struct MotionView: View {
             }
             GlassDivider()
             GlassSection(title: "Experimental · current connection") {
-                GlassToggleRow(title: "Request gaming mode", subtitle: "Latency change unverified", isOn: bluetooth.gaming) {
+                GlassToggleRow(title: "Gaming mode", subtitle: "Latency change unverified", isOn: bluetooth.gaming) {
                     bluetooth.requestGame($0)
                 }
-                GlassToggleRow(title: "Listen for head gestures", subtitle: "Nod for ANC or shake for ambient sound", isOn: bluetooth.gesturesRequested) {
+                GlassToggleRow(title: "Head gestures", subtitle: "Nod for ANC or shake for ambient sound", isOn: bluetooth.gesturesRequested) {
                     bluetooth.requestGestures($0)
                 }
                 if bluetooth.gesturesRequested {
                     GlassRow(title: "Last gesture") { Text(bluetooth.lastGesture ?? "Waiting for a gesture…").foregroundStyle(.secondary) }
                 }
-                GlassFootnote(text: "These switches show what the Mac requested. Your firmware may ignore them.")
+                GlassFootnote(text: "Your firmware may ignore these requests.")
             }
         }.onDisappear { bluetooth.stopMotion() }
     }

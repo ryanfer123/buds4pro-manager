@@ -1,23 +1,10 @@
 import AppKit
 import SwiftUI
 
-struct BudsArt: View {
-    var model: Int
-    var body: some View {
-        let color = model == 360 ? "white" : model == 361 ? "apricot" : "black"
-        if let image = NSImage(named: "home_image_bach_" + color) {
-            Image(nsImage: image).resizable().scaledToFit().accessibilityHidden(true)
-        } else {
-            if let art = NSImage(named: "BudsPair") {
-                Image(nsImage: art).resizable().scaledToFit().accessibilityHidden(true)
-            } else { Image(systemName: "headphones").resizable().scaledToFit().padding(12) }
-        }
-    }
-}
-
 struct MenuPopoverView: View {
     @Bindable var bluetooth: BluetoothManager
     let openDetail: () -> Void
+    @State private var showOuter = false
     @State private var page: Page?
     @State private var showsShortcutsSetup = false
     private enum RefreshFeedback { case ready, requested, unavailable }
@@ -36,7 +23,7 @@ struct MenuPopoverView: View {
 
     private var connectionCopy: (title: String, body: String, action: String) {
         switch bluetooth.access {
-        case .ask: return ("Connect your Buds", "Allow Bluetooth so MyBuds can read battery levels and control your paired earbuds.", "Allow Bluetooth")
+        case .ask: return ("Connect your Buds", "Allow Bluetooth to see battery levels and adjust sound.", "Allow Bluetooth")
         case .awaiting: return ("Waiting for permission", "Choose Allow in the macOS Bluetooth dialog.", "Waiting…")
         case .denied: return ("Bluetooth access is off", "Enable MyBuds in Privacy & Security → Bluetooth.", "Open Privacy Settings")
         case .poweredOff: return ("Bluetooth is off", "Turn on Bluetooth to connect your Galaxy Buds.", "Bluetooth Settings")
@@ -44,7 +31,7 @@ struct MenuPopoverView: View {
         case .checking: return ("Checking Bluetooth", "Looking for your paired Galaxy Buds.", "Checking…")
         case .ready:
             if bluetooth.isConnecting { return ("Connecting…", "Reading settings from your Galaxy Buds.", "Connecting…") }
-            return ("Galaxy Buds4 Pro", bluetooth.connectionError ?? "Open the case or put your earbuds in, then connect.", "Connect")
+            return ("Connect your Buds", bluetooth.connectionError ?? "Open the case or put in your earbuds.", "Connect")
         }
     }
 
@@ -59,7 +46,7 @@ struct MenuPopoverView: View {
         Group {
             if showsShortcutsSetup {
                 ShortcutsSetupView { showsShortcutsSetup = false }
-            } else if bluetooth.isConnected && status.pro.hasStatus, let page {
+            } else if bluetooth.canControl, let page {
                 switch page {
                 case .find: FindMyEarbudsView(bluetooth: bluetooth) { self.page = nil }
                 case .equalizer: EqualizerView(bluetooth: bluetooth) { self.page = nil }
@@ -74,13 +61,24 @@ struct MenuPopoverView: View {
                         if let note = bluetooth.feedback {
                             Text(verbatim: note).font(.caption).foregroundStyle(.secondary)
                         }
-                        if status.pro.hasStatus {
+                        if status.settings.hasStatus {
                             power
-                            listening
-                            sound
-                            shortcuts
+                            if bluetooth.canControl {
+                                listening
+                                sound
+                                shortcuts
+                            } else {
+                                VStack(spacing: 10) {
+                                    Text("Experimental controls").font(.headline)
+                                    Text("Enabled for this connection only.")
+                                        .font(.callout).foregroundStyle(.secondary)
+                                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                                    Button("Try controls") { bluetooth.enableBuds4Controls() }
+                                        .buttonStyle(.borderedProminent).controlSize(.large)
+                                }.padding(.vertical, 10)
+                            }
                         } else {
-                            ProgressView("Reading earbud settings…").padding()
+                            ProgressView("Reading settings…").padding()
                         }
                     } else if bluetooth.handedOffToPhone { handedOff }
                     else { disconnected }
@@ -100,19 +98,43 @@ struct MenuPopoverView: View {
     private var header: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 5) {
-                Text(verbatim: bluetooth.connectedName ?? "Galaxy Buds4 Pro")
+                Text(verbatim: bluetooth.connectedName ?? bluetooth.connectedModel?.rawValue ?? "Galaxy Buds")
                     .font(.system(size: 22, weight: .semibold, design: .rounded))
                     .lineLimit(1).minimumScaleFactor(0.75)
                     .accessibilityAddTraits(.isHeader)
                 HStack(spacing: 5) {
                     Circle().fill(.green).frame(width: 6, height: 6).accessibilityHidden(true)
                     Text("Connected")
-                        .font(.callout.weight(.medium)).foregroundStyle(.secondary)
+                    if let number = bluetooth.connectedModel?.modelNumber {
+                        Text(verbatim: "·  " + number).monospacedDigit()
+                    }
                 }
+                .font(.callout.weight(.medium)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
-            BudsArt(model: status.pro.modelID).frame(width: 95, height: 61)
-                .accessibilityHidden(true)
+            let docked = status.bothDocked
+            let canTurn = !docked && NSImage(named: "Buds-\(status.settings.modelID)-inner") != nil
+            Button { showOuter.toggle() } label: {
+                BudsArt(model: bluetooth.artworkID, side: docked ? .docked : showOuter ? .outer : .inner, animateOpening: true)
+                    .frame(width: 110, height: 80)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .allowsHitTesting(canTurn)
+            .accessibilityHidden(!canTurn)
+            .accessibilityLabel(showOuter ? "Show inside of earbuds" : "Show outside of earbuds")
+            .help(canTurn ? "Show other side" : "")
+            .overlay(alignment: .bottomTrailing) {
+                if canTurn {
+                    Image(systemName: "rotate.3d").font(.caption2).foregroundStyle(.secondary)
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            .background {
+                RadialGradient(colors: [tint.opacity(0.24), .clear], center: .center,
+                               startRadius: 4, endRadius: 75)
+                    .frame(width: 152, height: 152)
+            }
         }.padding(.horizontal, 6)
     }
 
@@ -120,7 +142,6 @@ struct MenuPopoverView: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
                 Text("Battery").font(.headline).accessibilityAddTraits(.isHeader)
-                Text("Updates automatically").font(.caption).foregroundStyle(.secondary)
                 Spacer(minLength: 2)
                 refreshButton
             }
@@ -136,7 +157,7 @@ struct MenuPopoverView: View {
                     .help(status.caseHint)
             }.fixedSize(horizontal: false, vertical: true)
             if !status.caseLive {
-                Text("For a fresh case reading, open the lid with an earbud inside.")
+                Text("Open the case with one earbud inside to update.")
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -153,12 +174,12 @@ struct MenuPopoverView: View {
                     // Sent is not an acknowledgement or a promise of a new reading.
                     refreshFeedback = bluetooth.requestStatusUpdate() ? .requested : .unavailable
                 } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
+                    Image(systemName: "arrow.clockwise").font(.body.weight(.medium))
                         .padding(.horizontal, 5).frame(minHeight: 24).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).foregroundStyle(tint)
                 .accessibilityLabel("Refresh battery and settings once")
-                .help("Battery updates automatically. Request one reading now if it looks stuck.")
+                .help("Refresh battery and settings")
             } else {
                 // Feedback is a status, not a disabled, low-contrast control.
                 let sent = refreshFeedback == .requested
@@ -191,7 +212,11 @@ struct MenuPopoverView: View {
         let spoken = [hasLevel ? "\(value) percent" : "Level unavailable",
                       low ? "Low battery" : nil, caption].compactMap { $0 }.joined(separator: ", ")
         return VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: label).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                Image(systemName: label == "Case" ? "airpods.chargingcase.fill" : label == "Left" ? "airpod.left" : "airpod.right")
+                    .frame(width: 16)
+                Text(verbatim: label)
+            }.font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             Text(verbatim: hasLevel ? "\(value)%" : "—")
                 .font(.system(size: 22, weight: .semibold, design: .rounded)).monospacedDigit()
                 .foregroundStyle(historical ? Color.secondary : ink)
@@ -222,10 +247,10 @@ struct MenuPopoverView: View {
             HStack {
                 Text("Noise control").font(.headline).accessibilityAddTraits(.isHeader)
                 Spacer()
-                if !oneWorn { Text("Put in an earbud to switch").font(.caption).foregroundStyle(.secondary) }
+                if !oneWorn { Text("Wear an earbud to switch").font(.caption).foregroundStyle(.secondary) }
             }.padding(.horizontal, 6)
             HStack(spacing: 0) {
-                ForEach([NoiseControlMode.off, .ambient, .adaptive, .anc]) { mode in
+                ForEach(bluetooth.connectedModel?.listenModes ?? []) { mode in
                     let selected = mode == status.noiseControlMode
                     Button { bluetooth.setNoiseControl(mode) } label: {
                         VStack(spacing: 6) {
@@ -254,26 +279,31 @@ struct MenuPopoverView: View {
                 Text("Wear both earbuds for all modes.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            if status.noiseControlMode == .ambient || status.noiseControlMode == .anc {
+            if let model = bluetooth.connectedModel,
+               status.noiseControlMode == .ambient || (status.noiseControlMode == .anc && model.supportsAncStrength) {
                 let anc = status.noiseControlMode == .anc
                 AncStrengthStepper(level: anc ? status.ancLevel : status.ambientSoundVolume,
-                                   count: 5, label: anc ? "ANC strength" : "Ambient volume") {
+                                   count: anc ? model.ancLevelCount : model.maxAmbientVolume + 1, label: anc ? "ANC strength" : "Ambient volume") {
                     if anc { bluetooth.setAncLevel($0) } else { bluetooth.setAmbientVolume($0) }
                 }.padding(.horizontal, 4).disabled(!oneWorn)
+                    .transition(.opacity.combined(with: .offset(y: -5)))
             }
         }
+        .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: status.noiseControlMode)
     }
 
     private var sound: some View {
         VStack(spacing: 3) {
-            GlassToggleRow(title: "Voice detect", isOn: status.detectConversations) {
-                bluetooth.setDetectConversations($0)
-            }.help("Switch to ambient sound when you speak")
-            Divider().padding(.horizontal, 10)
+            if bluetooth.connectedModel?.supportsDetectConversations == true {
+                GlassToggleRow(title: "Voice detect", icon: "mic.fill", isOn: status.detectConversations) {
+                    bluetooth.setDetectConversations($0)
+                }.help("Switch to ambient sound when you speak")
+                Divider().padding(.horizontal, 10)
+            }
             HStack {
                 Button { page = .equalizer } label: {
                     HStack(spacing: 10) {
-                        Text("Equalizer")
+                        Label("Equalizer", systemImage: "waveform")
                         if let curve = status.curve {
                             EQLine(bands: curve).stroke(tint, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
                                 .frame(width: 62, height: 27)
@@ -282,7 +312,7 @@ struct MenuPopoverView: View {
                         Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary)
                     }.padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
                      .contentShape(Rectangle())
-                }.buttonStyle(.plain).help("Open nine-band equalizer")
+                }.buttonStyle(GlassRowButtonStyle()).help("Open nine-band equalizer")
                 Menu {
                     ForEach(EqualizerPreset.allCases) { preset in
                         Button(preset.displayName) { bluetooth.setEqualizer(preset) }
@@ -298,10 +328,10 @@ struct MenuPopoverView: View {
 
     private var shortcuts: some View {
         HStack(spacing: 2) {
-            shortcut("Sound", "waveform", .sound)
-            shortcut("Controls", "hand.tap", .controls)
-            shortcut("Motion", "move.3d", .motion)
-            shortcut("Find", "dot.radiowaves.left.and.right", .find)
+            shortcut("Sound", "slider.horizontal.3", .sound)
+            shortcut("Controls", "hand.tap.fill", .controls)
+            shortcut("Motion", "person.wave.2.fill", .motion)
+            shortcut("Find", "location.viewfinder", .find)
         }.padding(5).budGlass(radius: 22)
     }
 
@@ -318,7 +348,7 @@ struct MenuPopoverView: View {
         HStack(spacing: 15) {
             if bluetooth.isConnected {
                 Button(action: openDetail) { Label("All settings", systemImage: "gearshape") }
-                    .disabled(!status.pro.hasStatus)
+                    .disabled(!bluetooth.canControl)
                 Spacer()
                 Button("Disconnect") { bluetooth.handOffToPhone() }.help("Release audio so your phone can connect")
                 Divider().frame(height: 14)
@@ -366,22 +396,22 @@ struct MenuPopoverView: View {
 
     private var disconnected: some View {
         VStack(spacing: 12) {
-            BudsArt(model: status.pro.modelID).frame(width: 150, height: 100)
+            BudsArt(model: bluetooth.artworkID, side: .inner, animateOpening: true)
+                .frame(width: 150, height: 110)
             Text(connectionCopy.title).font(.system(size: 19, weight: .bold, design: .rounded))
-            Text(connectionCopy.body).font(.callout).foregroundStyle(.secondary)
-                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            Button(action: connect) {
-                HStack(spacing: 6) {
-                    if showsProgress {
-                        ProgressView().controlSize(.small)
-                    }
-                    Text(connectionCopy.action)
-                }
-                .frame(maxWidth: .infinity)
+            if !showsProgress || bluetooth.access == .awaiting {
+                Text(connectionCopy.body).font(.callout).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .disabled(showsProgress)
+            if showsProgress {
+                ProgressView().controlSize(.small)
+            } else {
+                Button(action: connect) {
+                    Text(connectionCopy.action).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+            }
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 14)

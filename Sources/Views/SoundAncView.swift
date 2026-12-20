@@ -13,7 +13,7 @@ struct SoundAncView: View {
 
     var body: some View {
         DetailPage(title: "Sound & ANC", onBack: onBack) {
-            if let pair = status.pro.effects {
+            if let pair = status.settings.effects {
                 GlassSection(title: "Media playback") {
                     GlassToggleRow(title: "Boost dialogue", isOn: pair.first) { bluetooth.setEffect(dialogue: $0) }
                     GlassToggleRow(title: "Loudness normalization", isOn: pair.second) { bluetooth.setEffect(loudness: $0) }
@@ -32,14 +32,16 @@ struct SoundAncView: View {
             callsSection
             GlassDivider()
             GlassSection(title: "Automatic adjustments") {
-                GlassToggleRow(title: "Adaptive volume", isOn: status.pro.adaptiveVolume) {
+                GlassToggleRow(title: "Adaptive volume", isOn: status.settings.adaptiveVolume) {
                     bluetooth.setOption(.adaptiveVolume, $0)
                 }
-                GlassToggleRow(title: "Siren detection", isOn: status.pro.siren) {
-                    bluetooth.setOption(.siren, $0)
+                if bluetooth.connectedModel == .buds4Pro {
+                    GlassToggleRow(title: "Siren detection", isOn: status.settings.siren) {
+                        bluetooth.setOption(.siren, $0)
+                    }
                 }
-                if status.pro.response != nil {
-                    GlassToggleRow(title: "Reduce loud sounds", isOn: status.pro.loudReduction) {
+                if status.settings.response != nil {
+                    GlassToggleRow(title: "Reduce loud sounds", isOn: status.settings.loudReduction) {
                         bluetooth.setOption(.noiseMonitor, $0)
                     }
                 }
@@ -66,37 +68,39 @@ struct SoundAncView: View {
 
     private var ambientSection: some View {
         GlassSection(title: "Ambient sound") {
-            AncStrengthStepper(level: status.ambientSoundVolume, count: 5, label: "Ambient volume") {
+            AncStrengthStepper(level: status.ambientSoundVolume, count: (bluetooth.connectedModel?.maxAmbientVolume ?? 4) + 1, label: "Ambient volume") {
                 bluetooth.setAmbientVolume($0)
             }.padding(.horizontal, 8)
-            GlassToggleRow(title: "Customize ambient sound",
-                           isOn: status.ambientCustomEnabled) {
-                bluetooth.setCustomAmbient(enabled: $0, left: status.ambientCustomLeft,
-                                           right: status.ambientCustomRight)
-            }
-            if status.ambientCustomEnabled {
-                GlassRow(title: "Left") {
-                    volumeSlider(value: status.ambientCustomLeft) {
-                        bluetooth.setCustomAmbient(enabled: true, left: $0,
-                                                   right: status.ambientCustomRight)
-                    }
+            if bluetooth.connectedModel == .buds4Pro {
+                GlassToggleRow(title: "Customize ambient sound",
+                               isOn: status.ambientCustomEnabled) {
+                    bluetooth.setCustomAmbient(enabled: $0, left: status.ambientCustomLeft,
+                                               right: status.ambientCustomRight)
                 }
-                GlassRow(title: "Right") {
-                    volumeSlider(value: status.ambientCustomRight) {
-                        bluetooth.setCustomAmbient(enabled: true, left: status.ambientCustomLeft,
-                                                   right: $0)
+                if status.ambientCustomEnabled {
+                    GlassRow(title: "Left") {
+                        volumeSlider(value: status.ambientCustomLeft) {
+                            bluetooth.setCustomAmbient(enabled: true, left: $0,
+                                                       right: status.ambientCustomRight)
+                        }
                     }
-                }
-                GlassToggleRow(title: "Boost voices", isOn: status.pro.boost) {
-                    status.pro.boost = $0
-                    bluetooth.updateAmbient()
-                }.disabled(!status.isLeftWearing && !status.isRightWearing)
-                if status.pro.boost {
-                    GlassRow(title: "Background noise reduction") {
-                        Slider(value: Binding(get: { Double(status.pro.reduction) }, set: {
-                            status.pro.reduction = Int($0)
-                            bluetooth.updateAmbient()
-                        }), in: 0...14, step: 1).frame(width: 165)
+                    GlassRow(title: "Right") {
+                        volumeSlider(value: status.ambientCustomRight) {
+                            bluetooth.setCustomAmbient(enabled: true, left: status.ambientCustomLeft,
+                                                       right: $0)
+                        }
+                    }
+                    GlassToggleRow(title: "Boost voices", isOn: status.settings.boost) {
+                        status.settings.boost = $0
+                        bluetooth.updateAmbient()
+                    }.disabled(!status.isLeftWearing && !status.isRightWearing)
+                    if status.settings.boost {
+                        GlassRow(title: "Background noise reduction") {
+                            Slider(value: Binding(get: { Double(status.settings.reduction) }, set: {
+                                status.settings.reduction = Int($0)
+                                bluetooth.updateAmbient()
+                            }), in: 0...14, step: 1).frame(width: 165)
+                        }
                     }
                 }
             }

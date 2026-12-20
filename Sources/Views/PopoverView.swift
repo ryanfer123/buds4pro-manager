@@ -88,7 +88,7 @@ struct PopoverView: View {
 
     var body: some View {
         Group {
-            if bluetooth.isConnected && bluetooth.status.pro.hasStatus {
+            if bluetooth.canControl {
                 DashboardView(bluetooth: bluetooth, onBack: onBack)
             } else {
                 MenuPopoverView(bluetooth: bluetooth) {}

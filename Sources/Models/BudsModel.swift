@@ -17,6 +17,23 @@ enum BudsModel: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
+    var isSupported: Bool { self == .buds4 || self == .buds4Pro }
+    var modelNumber: String? {
+        switch self {
+        case .buds4: "SM-R540"
+        case .buds4Pro: "SM-R640"
+        default: nil
+        }
+    }
+
+    static func fromDeviceID(_ id: Int) -> BudsModel? {
+        switch id {
+        case 355, 356: .buds4
+        case 359...361: .buds4Pro
+        default: nil
+        }
+    }
+
     /// Best-effort model inference from the Bluetooth advertised name (e.g.
     /// "Galaxy Buds4 Pro (1A2B)"). More specific names are matched before their
     /// prefixes so "Buds4 Pro" wins over "Buds4", and "Pro/FE" win over base.
@@ -25,6 +42,8 @@ enum BudsModel: String, CaseIterable, Identifiable, Sendable {
         let normalized = name.lowercased().replacingOccurrences(of: " ", with: "")
         // Ordered most-specific first.
         let table: [(needle: String, model: BudsModel)] = [
+            ("sm-r640", .buds4Pro),
+            ("sm-r540", .buds4),
             ("buds4pro", .buds4Pro),
             ("buds4", .buds4),
             ("buds3fe", .buds3Fe),
@@ -106,7 +125,7 @@ enum BudsModel: String, CaseIterable, Identifiable, Sendable {
     /// only switch it on or off.
     var supportsAncStrength: Bool {
         switch self {
-        case .buds2, .budsFe, .budsCore:
+        case .buds2, .budsFe, .budsCore, .buds4:
             return false
         default:
             return supportsANC
@@ -119,14 +138,14 @@ enum BudsModel: String, CaseIterable, Identifiable, Sendable {
 
     var supportsAdaptiveANC: Bool {
         switch self {
-        case .buds3Pro, .buds4Pro:
+        case .buds3Pro, .buds4, .buds4Pro:
             return true
         default:
             return false
         }
     }
 
-    /// The listen modes to offer. Adaptive is a Buds3/4 Pro feature; the rest
+    /// The listen modes to offer. Adaptive is available on Buds3 Pro and both Buds4 models; the rest
     /// get the three-way Off / Ambient / ANC.
     var listenModes: [NoiseControlMode] {
         supportsAdaptiveANC ? [.off, .ambient, .adaptive, .anc] : [.off, .ambient, .anc]
@@ -180,6 +199,7 @@ enum BudsModel: String, CaseIterable, Identifiable, Sendable {
 
     var maxAmbientVolume: Int {
         switch self {
+        case .buds4: return 2
         case .buds:
             return 5
         default:

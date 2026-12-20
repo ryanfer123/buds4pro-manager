@@ -31,6 +31,7 @@ struct EqualizerView: View {
 
     private var status: BudsStatus { bluetooth.status }
     @Environment(\.colorScheme) var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var replaceCustom = false
     @State private var curveRequest: Bool?
     private var tint: Color { scheme == .dark ? Color(red: 0.42, green: 0.73, blue: 1) : Color(red: 0.06, green: 0.35, blue: 0.85) }
@@ -49,16 +50,16 @@ struct EqualizerView: View {
             GlassSection(title: "Sound profile") {
                 GlassRow(title: "Stereo balance") {
                     Text("L").foregroundStyle(.secondary)
-                    Slider(value: Binding(get: { Double(status.pro.balance) }, set: {
+                    Slider(value: Binding(get: { Double(status.settings.balance) }, set: {
                         bluetooth.setBalance(Int($0.rounded()))
                     }), in: 0...32, step: 1).frame(width: 126).accessibilityLabel("Stereo balance")
                     Text("R").foregroundStyle(.secondary)
-                    Button("Center") { bluetooth.setBalance(16) }.disabled(status.pro.balance == 16)
+                    Button("Center") { bluetooth.setBalance(16) }.disabled(status.settings.balance == 16)
                 }
-                GlassToggleRow(title: "Adaptive EQ", isOn: status.pro.adaptiveEQ) {
+                GlassToggleRow(title: "Adaptive EQ", isOn: status.settings.adaptiveEQ) {
                     bluetooth.setOption(.adaptiveEQ, $0)
                 }
-                GlassRow(title: "Adapt sound") { Text(status.pro.adaptSound ? "On" : "Off").foregroundStyle(.secondary) }
+                GlassRow(title: "Adapt sound") { Text(status.settings.adaptSound ? "On" : "Off").foregroundStyle(.secondary) }
             }
             GlassDivider()
             perApp
@@ -130,7 +131,7 @@ struct EqualizerView: View {
                 VStack(alignment: .leading, spacing: 9) {
                     Label("Preset curve unavailable", systemImage: "waveform.slash")
                         .font(.subheadline.weight(.semibold))
-                    Text("The earbuds haven’t reported the band values for this preset. You can still choose a preset or select Custom to edit your own curve.")
+                    Text("Choose another preset or edit Custom.")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
@@ -177,6 +178,7 @@ struct EqualizerView: View {
                     }
                 }
             }.frame(height: 136).padding(.vertical, 5)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: status.equalizerPreset)
             HStack(spacing: 0) {
                 ForEach(frequencies, id: \.self) { label in
                     Text(label).font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity)

@@ -16,8 +16,8 @@ enum MyBudsWatcher {
         // Read-only smoke test; does not open the app or register a service.
         if CommandLine.arguments.contains("--check") {
             switch available() {
-            case true?: print("Buds4 Pro Bluetooth audio device detected")
-            case false?: print("No connected Buds4 Pro audio device detected")
+            case true?: print("Buds4 series Bluetooth audio device detected")
+            case false?: print("No connected Buds4 series audio device detected")
             case nil: print("Audio device inventory unavailable")
             }
             return
@@ -79,7 +79,7 @@ enum MyBudsWatcher {
             guard let transport = uint32(id, kAudioDevicePropertyTransportType),
                   transport == kAudioDeviceTransportTypeBluetooth || transport == kAudioDeviceTransportTypeBluetoothLE,
                   uint32(id, kAudioDevicePropertyDeviceIsAlive) == 1,
-                  let name = deviceName(id), BudsModel.detect(from: name) == .buds4Pro else { return false }
+                  let name = deviceName(id), BudsModel.detect(from: name)?.isSupported == true else { return false }
 
             var outputs = address(kAudioDevicePropertyStreams, scope: kAudioDevicePropertyScopeOutput)
             var outputSize: UInt32 = 0

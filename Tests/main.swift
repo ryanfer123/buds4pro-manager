@@ -2,12 +2,12 @@ import Foundation
 
 // SM-R640, revision 4. Fields contain only listening settings and battery values.
 let payload = Data([4,13,100,100,1,0,51,30,0,3,255,33,0,0,103,1,103,1,7,0,4,153,0,4,4,16,1,0,0,0,17,2,0,0,0,1,0,0,0,1,0,0,1,1,0,0,1,1,3,1,0,0,1,1,1,3,0,0,0,0,0,0])
-let status = R640(payload)!
+let status = Buds4Settings(payload)!
 precondition(status.modelID == 359 && status.hasStatus && status.revision == 4)
 precondition(status.gesturePayload == Data([1,1,1,1,1,1,1,1,0,1]))
 precondition(status.adaptiveEQ && !status.adaptiveVolume && status.autoPause && status.voice && status.siren)
 precondition(status.balance == 16 && status.monitor(true) == Data([0,1,0]))
-precondition(R640(payload.prefix(61))?.monitor(false) == nil)
+precondition(Buds4Settings(payload.prefix(61))?.monitor(false) == nil)
 var changed = status
 changed.set(.swipe, false)
 precondition(changed.gesturePayload == Data([1,1,1,1,1,1,1,0,0,1]))
@@ -21,8 +21,8 @@ precondition(BudsModel.detect(from: "My Buds4 Pro") == .buds4Pro)
 precondition(BudsModel.detect(from: "moto buds") != .buds4Pro)
 var other = payload
 other[1] = 14
-precondition(R640(other) == nil)
-for n in 0..<54 { precondition(R640(payload.prefix(n)) == nil) }
+precondition(Buds4Settings(other) == nil)
+for n in 0..<54 { precondition(Buds4Settings(payload.prefix(n)) == nil) }
 let packet = SppMessage(messageId: .extendedStatusUpdated, payload: payload, isResponse: true).encode(legacy:false)
 precondition(SppMessage.decode(packet)?.payload == payload)
 precondition(CRC16.ccitt(Data("123456789".utf8)) == 0x31C3)
@@ -32,14 +32,14 @@ for i in 3..<(packet.count-1) {
     bad[i] ^= 1
     precondition(SppMessage.decode(bad) == nil)
 }
-print("PASS · R640 settings, device matching, command layouts, CRC and truncation checks")
+print("PASS · Buds4Settings settings, device matching, command layouts, CRC and truncation checks")
 precondition(status.effects?.data == Data([0,0]) && status.spatial?.data == Data([1,1]))
-precondition(R640(payload.prefix(58))?.effects == nil)
+precondition(Buds4Settings(payload.prefix(58))?.effects == nil)
 var flags = payload
 flags[57] = 1
-precondition(R640(flags)?.effects?.data == Data([1,0]))
+precondition(Buds4Settings(flags)?.effects?.data == Data([1,0]))
 flags[58] = 12
-precondition(R640(flags)?.effects == nil)
+precondition(Buds4Settings(flags)?.effects == nil)
 let initial = BudPose(Data([32,107,34,108,241,86,11,0,0,14]))!
 precondition(initial.degrees(from: initial) < 0.001)
 let center = BudPose(Data([32,16,39,0,0,0,0,0,0,0]))!
@@ -156,3 +156,67 @@ precondition(eqStatus.curve == [1, 2, 3, 4, 5, 6, 7, 8, 10])
 eqStatus.equalizerPreset = .custom
 precondition(eqStatus.curve == eqStatus.customEqualizerBands)
 print("PASS · missing EQ data isn't presented as a flat curve")
+
+// Synthetic SM-R540 fixture. Samsung IDs 355/356, ear type 14 and a 60-byte
+// status. Keep Pro-only flags set in the input to exercise capability filtering.
+precondition(BudsModel.detect(from: "Galaxy Buds 4 (1234)") == .buds4)
+precondition(BudsModel.detect(from: "My Galaxy Buds4 Pro (1234)") == .buds4Pro)
+precondition(BudsModel.allCases.filter(\.isSupported) == [.buds4, .buds4Pro])
+precondition(BudsModel.buds4.listenModes == [.off, .ambient, .adaptive, .anc])
+precondition(!BudsModel.buds4.supportsAncStrength && !BudsModel.buds4.supportsDetectConversations)
+precondition(BudsModel.buds4.maxAmbientVolume == 2 && BudsModel.buds4Pro.maxAmbientVolume == 4)
+for id in [355, 356] {
+    var standard = Data(payload.prefix(60))
+    standard[1] = 14
+    standard[14] = UInt8(id - 256)
+    standard[16] = standard[14]
+    standard[51] = 2
+    let settings = Buds4Settings(standard)!
+    precondition(settings.model == .buds4 && settings.modelID == id)
+    precondition(settings.adaptiveEQ && settings.gesturePayload.suffix(2) == Data([2, 1]))
+    precondition(settings.response == nil && settings.effects == nil && !settings.voice && !settings.siren)
+    for command in [MessageId.noiseControls, .equalizer, .customEqualize, .ambientVolume, .lockTouchpad] {
+        precondition(!settings.permits(command, connected: .buds4, experimental: false))
+        precondition(!settings.permits(command, connected: .buds4Pro, experimental: true))
+        precondition(settings.permits(command, connected: .buds4, experimental: true))
+        precondition(status.permits(command, connected: .buds4Pro, experimental: false))
+    }
+    for command in [MessageId.checkFitOfEarbuds, .setDetectConversations, .noiseMonitor, .voiceCommands,
+                    .siren, .noiseReductionLevel, .customizeAmbientSound, .soundEffects, .reset] {
+        precondition(!settings.permits(command, connected: .buds4, experimental: true))
+    }
+    for n in 0..<54 { precondition(Buds4Settings(standard.prefix(n)) == nil) }
+    standard[16] = 103
+    precondition(Buds4Settings(standard) == nil)
+    standard[16] = 0
+    standard[17] = 0
+    precondition(Buds4Settings(standard)?.model == .buds4)
+    standard[1] = 13
+    precondition(Buds4Settings(standard) == nil)
+}
+print("PASS · Buds4 model IDs, synthetic status, gesture payloads and command restrictions")
+precondition(BudsModel.detect(from: "Samsung SM-R540") == .buds4)
+precondition(BudsModel.detect(from: "SM-R640") == .buds4Pro)
+let placementTest = BudsStatus()
+for placement: UInt8 in [0x11, 0x13, 0x33, 0x34, 0x44] {
+    placementTest.updatePower(left: 65, right: 62, placement: placement, caseLevel: 77, flags: 0)
+    precondition(placementTest.bothDocked == [0x33, 0x34, 0x44].contains(placement))
+}
+print("PASS · SM model names and docked case artwork selection")
+
+func verifyLastBuds() {
+    let suite = "MyBuds.Tests." + UUID().uuidString
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    precondition(LastBuds.read(from: defaults) == nil)
+    for id in [359, 356, 361, 355, 360] {
+        var sample = Buds4Settings()
+        sample.modelID = id
+        LastBuds.remember(sample, connected: sample.model, in: defaults)
+        LastBuds.remember(Buds4Settings(), connected: nil, in: defaults)
+        LastBuds.remember(status, connected: .buds4, in: defaults)
+        precondition(LastBuds.read(from: UserDefaults(suiteName: suite)!) == id)
+    }
+}
+verifyLastBuds()
+print("PASS · last connected model and finish persist across launches and ignore mismatched status")

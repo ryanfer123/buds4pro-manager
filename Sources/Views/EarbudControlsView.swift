@@ -9,33 +9,43 @@ struct EarbudControlsView: View {
 
     var body: some View {
         DetailPage(title: "Earbud controls", onBack: onBack) {
+            HStack(spacing: 18) {
+                BudsArt(model: status.settings.modelID).frame(width: 88, height: 66)
+                VStack(alignment: .leading, spacing: 7) {
+                    Label("Pinch the stem", systemImage: "arrow.right.and.line.vertical.and.arrow.left")
+                    Label("Swipe for volume", systemImage: "arrow.up.and.down")
+                        .foregroundStyle(status.settings.enabled(.swipe) ? Color.primary : .secondary)
+                }.font(.callout)
+            }.padding(.horizontal, 16).padding(.vertical, 8)
             holdSection
             GlassDivider()
             GlassSection(title: "Media and calls") {
-                ForEach(R640.Gesture.allCases.filter { $0 != .hold }) { g in
-                    GlassToggleRow(title: LocalizedStringKey(g.title), isOn: status.pro.enabled(g)) {
+                ForEach(Buds4Settings.Gesture.allCases.filter { $0 != .hold }) { g in
+                    GlassToggleRow(title: LocalizedStringKey(g.title), isOn: status.settings.enabled(g)) {
                         bluetooth.setGesture(g, $0)
                     }
                 }
-                GlassToggleRow(title: "Pause when an earbud is removed", isOn: status.pro.autoPause) {
+                GlassToggleRow(title: "Pause when an earbud is removed", isOn: status.settings.autoPause) {
                     bluetooth.setOption(.autoPause, $0)
                 }
             }
-            GlassDivider()
-            GlassSection(title: "Voice") {
-                GlassToggleRow(title: "Earbud voice commands", subtitle: "Uses the language set on your earbuds", isOn: status.pro.voice) {
-                    bluetooth.setOption(.voiceCommands, $0)
+            if bluetooth.connectedModel == .buds4Pro {
+                GlassDivider()
+                GlassSection(title: "Voice") {
+                    GlassToggleRow(title: "Earbud voice commands", subtitle: "Uses the language set on your earbuds", isOn: status.settings.voice) {
+                        bluetooth.setOption(.voiceCommands, $0)
+                    }
                 }
             }
         }
     }
 
     private var holdSection: some View {
-        GlassSection(title: "Pinch and hold") {
-            GlassToggleRow(title: "Enable pinch and hold", isOn: status.pro.enabled(.hold)) {
+        GlassSection(title: "Hold actions") {
+            GlassToggleRow(title: "Pinch and hold", isOn: status.settings.enabled(.hold)) {
                 bluetooth.setGesture(.hold, $0)
             }
-            if status.pro.enabled(.hold) {
+            if status.settings.enabled(.hold) {
                 holdRow("Left", action: status.touchHoldLeft) {
                     bluetooth.setTouchHoldActions(left: $0, right: status.touchHoldRight)
                 }

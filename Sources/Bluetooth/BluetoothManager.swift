@@ -14,6 +14,14 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     /// The user's custom Bluetooth name for the device (e.g. "Vedat's Buds4 Pro").
     var connectedName: String?
     var status = BudsStatus()
+    var artworkID: Int {
+        if status.settings.hasStatus { return status.settings.modelID }
+        if let last = LastBuds.read(), connectedModel == nil || BudsModel.fromDeviceID(last) == connectedModel {
+            return last
+        }
+        // Older versions only supported Pro and did not store the finish.
+        return connectedModel == .buds4 ? 355 : 359
+    }
     var connectionError: String?
     var bluetoothReady = false
     enum Access { case checking, ask, awaiting, denied, poweredOff, ready, unavailable }
@@ -193,7 +201,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         guard let paired = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] else { return }
         for device in paired where device.isConnected() && isGalaxyBudsName(device.name ?? "") {
             autoConnectShouldNotify = notify
-            let model = BudsModel.detect(from: device.name ?? "") ?? .buds4Pro
+            guard let model = BudsModel.detect(from: device.name ?? ""), model.isSupported else { return }
             connect(to: DiscoveredDevice(device: device), model: model, silent: true)
             return
         }
@@ -257,7 +265,8 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
             if !silent { silentConnect = false }
             return
         }
-        guard model == .buds4Pro else { return }
+        guard model.isSupported else { return }
+        experimentalControls = false
         receiveBuffer.removeAll()
         feedback = nil
         status = BudsStatus()
@@ -545,32 +554,34 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         lastAutoAttempt = Date().addingTimeInterval(5 - autoConnectCooldown)
     }
 
-    /// Pretends a Buds4 Pro is connected, with plausible status, so every
+    /// Pretends a Buds4 series device is connected, with plausible status, so every
     /// screen can be shown without hardware — App Review has no Galaxy Buds,
     /// and the previews are rendered from the same state. Controls update the
     /// local status as usual; with no channel open nothing is sent. Auto-
     /// connect stays out of the way because `isConnected` is true, and
     /// `disconnect()` leaves demo mode like any other disconnect.
-    func enterDemoMode() {
+    func enterDemoMode(model: BudsModel = .buds4Pro) {
         DiagnosticsLog.shared.log("demo mode: stand-in device")
         cancelAttemptTimeout()
         isConnecting = false
-        connectedModel = .buds4Pro
-        connectedName = "Galaxy Buds4 Pro"
+        connectedModel = model
+        connectedName = model.rawValue
         let demo = BudsStatus()
-        demo.pro.modelID = 359
-        demo.pro.gestures = 255
-        demo.pro.spatial = R640.Pair(1,1)
-        demo.pro.effects = R640.Pair(0,0)
-        demo.detectConversations = true
+        demo.settings.modelID = model == .buds4 ? 355 : 359
+        demo.settings.gestures = 255
+        if model == .buds4Pro {
+            demo.settings.spatial = Buds4Settings.Pair(1,1)
+            demo.settings.effects = Buds4Settings.Pair(0,0)
+            demo.detectConversations = true
+            demo.settings.response = 0
+            demo.softwareVersion = "R640XXU0AZD2"
+        }
         demo.presetEqualizerCurves = [Array(repeating:0,count:9), [5,5,4,1,0,0,0,0,0]]
-        demo.pro.response = 0
-        demo.pro.adaptiveEQ = true
+        demo.settings.adaptiveEQ = true
         demo.updatePower(left: 77, right: 70, placement: 0x11, caseLevel: 79, flags: 0)
         demo.noiseControlMode = .anc
         demo.ancLevel = 4
         demo.equalizerPreset = .bassBoost
-        demo.softwareVersion = "R640XXU0AZD2"
         demo.serialLeft = "R3AR20ABCDE"
         demo.serialRight = "R3AR20FGHIJ"
         demo.seamlessConnectionEnabled = true
@@ -614,7 +625,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
 
         lastAutoAttempt = Date()
         autoConnectShouldNotify = true
-        let model = BudsModel.detect(from: device.name ?? "") ?? .buds4Pro
+        guard let model = BudsModel.detect(from: device.name ?? ""), model.isSupported else { return }
         connect(to: DiscoveredDevice(device: device), model: model, silent: true)
     }
 
@@ -628,13 +639,23 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         }
     }
 
+    private(set) var experimentalControls = false
+    var canControl: Bool {
+        isConnected && status.settings.permits(.equalizer, connected: connectedModel, experimental: experimentalControls)
+    }
+
+    func enableBuds4Controls() {
+        guard isConnected, connectedModel == .buds4, status.settings.model == .buds4 else { return }
+        experimentalControls = true
+    }
+
     @discardableResult
     func sendMessage(_ message: SppMessage, reportFailure: Bool = true) -> Bool {
         guard let channel = rfcommChannel else { return false }
         switch message.messageId {
         case .resp, .managerInfo, .debugGetAllData, .customEqualizeRecv, .extendedStatusUpdated: break
         default:
-            guard status.pro.hasStatus else { return false }
+            guard status.settings.permits(message.messageId, connected: connectedModel, experimental: experimentalControls) else { return false }
         }
 
         let legacy = connectedModel?.usesLegacyProtocol ?? false
@@ -674,18 +695,18 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     @ObservationIgnored private var lastSample = Date.distantPast
 
     func setEffect(dialogue: Bool? = nil, loudness: Bool? = nil) {
-        guard var pair = status.pro.effects else { return }
+        guard var pair = status.settings.effects else { return }
         pair.first = dialogue ?? pair.first
         pair.second = loudness ?? pair.second
         // This command persists without sending a reply. A new status
         // packet replaces the requested values on reconnect.
         if sendMessage(SppMessage(messageId: .soundEffects, payload: pair.data)) {
-            status.pro.effects = pair
+            status.settings.effects = pair
         }
     }
 
     func setSpatial(enabled: Bool? = nil, tracking: Bool? = nil) {
-        guard var pair = status.pro.spatial else { return }
+        guard var pair = status.settings.spatial else { return }
         pair.first = enabled ?? pair.first
         pair.second = tracking ?? pair.second
         sendMessage(SppMessage(messageId: .spatialSettings, payload: pair.data))
@@ -710,7 +731,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     func startMotion() {
-        guard !motionActive, isConnected, status.pro.hasStatus else { return }
+        guard !motionActive, isConnected, status.settings.hasStatus else { return }
         centerMotion()
         sendMessage(SppMessage(messageId: .sensor, payload: Data([6])))
         guard sendMessage(SppMessage(messageId: .sensor, payload: Data([0]))) else { return }
@@ -744,7 +765,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     func refreshFocus(ending: Bool = false) {
-        guard isConnected, status.pro.hasStatus, rfcommChannel != nil else { return }
+        guard canControl, rfcommChannel != nil else { return }
         let front = ending || appPresets.isEmpty ? nil : NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         guard let preset = focusEQ.change(to: front, rules: appPresets, current: status.equalizerPreset) else { return }
         // Switch to the existing preset by index, including when restoring Custom.
@@ -789,19 +810,20 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     func setAmbientVolume(_ volume: Int) {
+        guard let model = connectedModel, (0...model.maxAmbientVolume).contains(volume) else { return }
         let msg = SppMessage(
             messageId: .ambientVolume,
             payload: Data([UInt8(volume)])
         )
-        sendMessage(msg)
-        status.ambientSoundVolume = volume
+        if sendMessage(msg) { status.ambientSoundVolume = volume }
     }
 
     /// Sets ANC strength. The value is a 0-based step; the device echoes it back
     /// in the extended status, which is how the range was established against
     /// Buds4 Pro hardware. Older models only distinguish 0 and 1.
     func setAncLevel(_ level: Int) {
-        let count = connectedModel?.ancLevelCount ?? 2
+        guard let model = connectedModel, model.supportsAncStrength else { return }
+        let count = model.ancLevelCount
         let clamped = max(0, min(count - 1, level))
         DiagnosticsLog.shared.log("ANC strength: sending step \(clamped) of \(count)")
         sendMessage(SppMessage(messageId: .noiseReductionLevel, payload: Data([UInt8(clamped)])))
@@ -814,7 +836,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     func setCustomAmbient(enabled: Bool, left: Int, right: Int) {
-        let payload = status.pro.ambient(enabled, left, right)
+        let payload = status.settings.ambient(enabled, left, right)
         sendMessage(SppMessage(messageId: .customizeAmbientSound, payload: payload))
         status.ambientCustomEnabled = enabled
         status.ambientCustomLeft = left
@@ -833,10 +855,10 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         switch id {
         case .adaptiveVolume, .autoPause, .siren: break
         // R640XXU0AZD2 persists this without replying. Confirmed on reconnect.
-        case .adaptiveEQ: status.pro.adaptiveEQ = on
+        case .adaptiveEQ: status.settings.adaptiveEQ = on
         case .voiceCommands: data = Data([1,value])
         case .noiseMonitor:
-            guard let params = status.pro.monitor(on) else { return }
+            guard let params = status.settings.monitor(on) else { return }
             data = params
         default: return
         }
@@ -846,36 +868,39 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     func setBalance(_ level: Int) {
         let value = max(0,min(32,level))
         sendMessage(SppMessage(messageId: .balance, payload: Data([UInt8(value)])))
-        status.pro.balance = value
+        status.settings.balance = value
     }
 
-    func setGesture(_ gesture: R640.Gesture, _ on: Bool) {
-        var next = status.pro
+    func setGesture(_ gesture: Buds4Settings.Gesture, _ on: Bool) {
+        var next = status.settings
         next.set(gesture,on)
         sendMessage(SppMessage(messageId: .lockTouchpad, payload: next.gesturePayload))
     }
 
     private func applyReply(_ id: MessageId, _ p: Data) {
-        guard status.pro.hasStatus, let value = p.first else { return }
+        guard status.settings.hasStatus, let value = p.first else { return }
+        if connectedModel == .buds4 && !status.settings.permits(id, connected: connectedModel, experimental: true) {
+            return
+        }
         let on = value == 1
         switch id {
         case .spatialSettings where p.count == 2:
-            if let pair = R640.Pair(value,p[1]) { status.pro.spatial = pair }
+            if let pair = Buds4Settings.Pair(value,p[1]) { status.settings.spatial = pair }
         case .soundEffects where p.count == 2:
-            if let pair = R640.Pair(value,p[1]) { status.pro.effects = pair }
+            if let pair = Buds4Settings.Pair(value,p[1]) { status.settings.effects = pair }
         case .noiseControls:
             if let mode = NoiseControlMode(rawValue: Int(value)) { status.noiseControlMode = mode }
         case .noiseReductionLevel where value <= 4: status.ancLevel = Int(value)
-        case .ambientVolume where value <= 4: status.ambientSoundVolume = Int(value)
-        case .balance where value <= 32: status.pro.balance = Int(value)
-        case .autoPause: status.pro.autoPause = on
-        case .adaptiveVolume: status.pro.adaptiveVolume = on
-        case .adaptiveEQ: status.pro.adaptiveEQ = on
-        case .siren: status.pro.siren = on
-        case .voiceCommands where p.count >= 2 && value == 1: status.pro.voice = p[1] == 1
+        case .ambientVolume where Int(value) <= (connectedModel?.maxAmbientVolume ?? 0): status.ambientSoundVolume = Int(value)
+        case .balance where value <= 32: status.settings.balance = Int(value)
+        case .autoPause: status.settings.autoPause = on
+        case .adaptiveVolume: status.settings.adaptiveVolume = on
+        case .adaptiveEQ: status.settings.adaptiveEQ = on
+        case .siren: status.settings.siren = on
+        case .voiceCommands where p.count >= 2 && value == 1: status.settings.voice = p[1] == 1
         case .noiseMonitor where p.count >= 3:
-            status.pro.response = value
-            status.pro.loudReduction = p[1] == 1
+            status.settings.response = value
+            status.settings.loudReduction = p[1] == 1
         case .setDetectConversations: status.detectConversations = on
         case .setDetectConversationsDuration where value < 3: status.detectConversationsDuration = Int(value)
         case .setAncWithOneEarbud: status.ncWithOneEarbud = on
@@ -888,7 +913,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
                 status.customEqualizerEnabled = preset == .custom
             }
         case .lockTouchpad where p.count >= 8:
-            for (i,g) in R640.Gesture.allCases.enumerated() { status.pro.set(g,p[i+1] == 1) }
+            for (i,g) in Buds4Settings.Gesture.allCases.enumerated() { status.settings.set(g,p[i+1] == 1) }
         case .setTouchpadOption where p.count >= 2:
             status.touchHoldLeft = TouchHoldAction(rawValue: Int(value)) ?? status.touchHoldLeft
             status.touchHoldRight = TouchHoldAction(rawValue: Int(p[1])) ?? status.touchHoldRight
@@ -899,9 +924,9 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
             status.ambientCustomEnabled = on
             status.ambientCustomLeft = Int(p[1])
             status.ambientCustomRight = Int(p[2])
-            status.pro.beam = p[3]
-            status.pro.boost = p[4] == 1
-            status.pro.reduction = Int(p[5])
+            status.settings.beam = p[3]
+            status.settings.boost = p[4] == 1
+            status.settings.reduction = Int(p[5])
         default: break
         }
     }
@@ -1399,40 +1424,44 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     private func parseExtendedStatusUpdate(_ p: Data) {
-        guard let pro = R640(p) else {
+        guard let settings = Buds4Settings(p), settings.model == connectedModel else {
+            status.settings = Buds4Settings()
+            experimentalControls = false
             feedback = "Unrecognized Buds status. Controls unavailable."
             return
         }
-        status.pro = pro
+        if !status.settings.hasStatus { feedback = nil }
+        LastBuds.remember(settings, connected: connectedModel)
+        status.settings = settings
         status.updatePower(left: p[2], right: p[3], placement: p[6], caseLevel: p[7], flags: p[43])
         batteryRefresh.recordStatus(at: .now)
         onPowerStatus?(status)
         status.isCoupled = p[4] == 1
         status.mainConnection = BudsStatus.MainConnection(rawValue: Int(p[5])) ?? .right
-        status.deviceColor = pro.modelID == 360 ? .white : pro.modelID == 361 ? .pink : .black
+        status.deviceColor = [356, 360].contains(settings.modelID) ? .white : settings.modelID == 361 ? .pink : .black
         applyReply(.equalizer, Data([p[9]]))
         applyReply(.setTouchpadOption, Data([p[11] >> 4, p[11] & 15]))
         applyReply(.noiseControls, Data([p[12]]))
         applyReply(.setSeamlessConnection, Data([p[19]]))
         applyReply(.setTouchAndHoldNoiseControls, Data([p[21] >> 4, p[21] & 15]))
-        status.ambientSoundVolume = min(4,Int(p[23]))
+        status.ambientSoundVolume = min(connectedModel?.maxAmbientVolume ?? 0, Int(p[23]))
         status.ancLevel = min(4,Int(p[24]))
-        status.detectConversations = p[26] == 1
+        status.detectConversations = connectedModel == .buds4Pro && p[26] == 1
         status.detectConversationsDuration = min(2,Int(p[27]))
         status.ncWithOneEarbud = p[28] == 1
-        status.ambientCustomEnabled = p[29] == 1
+        status.ambientCustomEnabled = connectedModel == .buds4Pro && p[29] == 1
         status.ambientCustomLeft = min(4,Int(p[30] >> 4))
         status.ambientCustomRight = min(4,Int(p[30] & 15))
         status.sidetone = p[33] == 1
         status.ambientDuringCalls = p[34] == 0
         if CommandLine.arguments.contains("--probe") {
-            print("Decoded", pro.modelID, status.equalizerPreset, status.noiseControlMode, status.batteryLeft, status.batteryRight, status.batteryCase)
+            print("Decoded", settings.modelID, status.equalizerPreset, status.noiseControlMode, status.batteryLeft, status.batteryRight, status.batteryCase)
         }
     }
 
     private nonisolated func isGalaxyBudsName(_ name: String) -> Bool {
         let lower = name.lowercased()
-        return BudsModel.detect(from: lower) == .buds4Pro
+        return BudsModel.detect(from: lower)?.isSupported == true
     }
 
     private nonisolated func uuidStringToBytes(_ uuidString: String) -> [UInt8] {

@@ -19,7 +19,7 @@ enum AudioRoute {
             guard AudioObjectGetPropertyData(id, &property, 0, nil, &size, &result) == noErr else { return nil }
             return result?.takeRetainedValue() as String?
         }
-        guard let name = string(kAudioObjectPropertyName), BudsModel.detect(from: name) == .buds4Pro,
+        guard let name = string(kAudioObjectPropertyName), BudsModel.detect(from: name)?.isSupported == true,
               let uid = string(kAudioDevicePropertyDeviceUID) else { return nil }
         let address = String(uid.prefix(17)).replacingOccurrences(of: ":", with: "-")
         guard address.range(of: #"^([0-9A-Fa-f]{2}-){5}[0-9A-Fa-f]{2}$"#, options: .regularExpression) != nil,

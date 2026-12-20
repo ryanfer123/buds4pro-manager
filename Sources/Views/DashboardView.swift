@@ -47,6 +47,7 @@ struct DashboardView: View {
             .padding(.vertical, 10)
             .padding(.horizontal, 13)
             .frame(width: DetailLayout.width)
+            .modifier(PageEntrance(fromRight: false))
             .onAppear { connectionLaunch = ConnectionAutoLaunch.status }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 connectionLaunch = ConnectionAutoLaunch.status
@@ -61,7 +62,7 @@ struct DashboardView: View {
             Button(action: onBack) {
                 Image(systemName: "chevron.backward").foregroundStyle(Color.accentColor).font(.headline).frame(width: 32, height: 32).budGlass(radius: 16, interactive: true)
             }.buttonStyle(.plain).help("Quick controls")
-            BudsArt(model: status.pro.modelID).frame(width: 86,height: 58)
+            BudsArt(model: status.settings.modelID).frame(width: 86,height: 58)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: bluetooth.connectedName
                      ?? bluetooth.connectedModel?.rawValue ?? "Galaxy Buds")
@@ -82,8 +83,8 @@ struct DashboardView: View {
             pageRow("Sound & ANC", icon: "ear.badge.waveform", color: .blue) { showSoundAnc = true }
             pageRow("Equalizer", icon: "slider.vertical.3", color: .orange) { showEqualizer = true }
             pageRow("Earbud controls", icon: "hand.tap.fill", color: .indigo) { showEarbudControls = true }
-            pageRow("Motion & gaming", icon: "move.3d", color: .purple) { showMotion = true }
-            pageRow("Find earbuds", icon: "bell.badge.fill", color: .green) { showFindMyEarbuds = true }
+            pageRow("Motion & gaming", icon: "person.wave.2.fill", color: .purple) { showMotion = true }
+            pageRow("Find earbuds", icon: "location.viewfinder", color: .green) { showFindMyEarbuds = true }
             pageRow("About", icon: "info", color: .gray) { showAbout = true }
         }.padding(6).groupedSettings()
     }

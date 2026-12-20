@@ -14,7 +14,9 @@ struct ConnectToastView: View {
         let model = bluetooth.connectedModel
         Button(action: onOpen) {
             HStack(spacing: 10) {
-                BudsArt(model: status.pro.modelID).frame(width: 60, height: 40)
+                BudsArt(model: bluetooth.artworkID,
+                        side: status.bothDocked ? .docked : .inner,
+                        animateOpening: true).frame(width: 74, height: 54)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: bluetooth.connectedName ?? model?.rawValue ?? "Galaxy Buds")
                         .font(.system(size: 13, weight: .semibold))

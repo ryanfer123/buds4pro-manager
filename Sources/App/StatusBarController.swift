@@ -15,6 +15,8 @@ final class StatusBarController {
     final class PanelState {
         var showsDetail = false
         var generation = 0
+        var openedAt: Date?
+        var toastAt: Date?
     }
 
     private var statusItem: NSStatusItem?
@@ -109,7 +111,17 @@ final class StatusBarController {
     }
 
     private func applyIcon(to button: NSStatusBarButton) {
-        let glyph = NSImage(size: NSSize(width: 20, height: 18), flipped: false) { _ in
+        let localGlyph = NSImage(named: "Buds4ProStatusGlyph")
+        localGlyph?.size = NSSize(width: 23, height: 13)
+        let glyph = localGlyph ?? defaultStatusGlyph()
+        glyph.isTemplate = true
+        button.image = glyph
+        button.setAccessibilityLabel("MyBuds")
+        button.toolTip = "MyBuds · Right-click for listening modes and EQ"
+    }
+
+    private func defaultStatusGlyph() -> NSImage {
+        NSImage(size: NSSize(width: 20, height: 18), flipped: false) { _ in
             NSColor.black.setFill()
             for side in [-1.0,1.0] {
                 NSGraphicsContext.saveGraphicsState()
@@ -126,10 +138,6 @@ final class StatusBarController {
             }
             return true
         }
-        glyph.isTemplate = true
-        button.image = glyph
-        button.setAccessibilityLabel("MyBuds")
-        button.toolTip = "MyBuds · Right-click for listening modes and EQ"
     }
 
     private func showQuickMenu() {
@@ -145,11 +153,11 @@ final class StatusBarController {
             item.isEnabled = enabled
         }
         add("Open MyBuds", #selector(openFromMenu))
-        if bluetooth.isConnected && bluetooth.status.pro.hasStatus {
+        if bluetooth.canControl {
             let status = bluetooth.status
             menu.addItem(.separator())
             add("Noise control", nil, enabled: false)
-            for mode in [NoiseControlMode.off, .ambient, .adaptive, .anc] {
+            for mode in bluetooth.connectedModel?.listenModes ?? [] {
                 add(mode.displayName, #selector(selectNoise(_:)), value: mode.rawValue,
                     active: mode == status.noiseControlMode, enabled: status.isLeftWearing || status.isRightWearing)
             }
@@ -230,6 +238,7 @@ final class StatusBarController {
         guard panel?.isVisible != true else { return }
         let panel = panel ?? makePanel()
         self.panel = panel
+        panelState.openedAt = .now
         positionPanel(panel)
         // Key, not merely in front: controls in a window that isn't key draw
         // in their inactive look, so every switch stayed grey when on. A
@@ -324,6 +333,7 @@ final class StatusBarController {
         // A new show supersedes any fade-out still running: its completion
         // checks the generation and leaves the card alone.
         toastGeneration &+= 1
+        panelState.toastAt = .now
         positionPanel(toast)
         // The status item may only just have been laid out; anchor again
         // once it has a frame.
@@ -363,7 +373,7 @@ final class StatusBarController {
         // never key, and without it the click that should open the panel would
         // only be spent bringing the window forward.
         let content = FirstMouseHostingView(
-            rootView: ConnectToastView(bluetooth: bluetooth) { [weak self] in
+            rootView: ToastRootView(bluetooth: bluetooth, state: panelState) { [weak self] in
                 self?.showPanel()
             }
         )
@@ -439,6 +449,7 @@ final class StatusBarController {
     private func closePanel() {
         bluetooth.stopMotion()
         panel?.orderOut(nil)
+        panelState.openedAt = nil
         panelState.generation &+= 1
         removeOutsideClickMonitor()
         // Next open starts on the quick view again, like Control Center.
@@ -551,18 +562,30 @@ private final class KeyablePanel: NSPanel {
 /// Root of the menu-bar panel: the compact quick view, or the full dashboard
 /// in its place. The dashboard gets the same backdrop and corner radius the
 /// quick view draws for itself, since the panel window behind both is clear.
+private struct ToastRootView: View {
+    let bluetooth: BluetoothManager
+    let state: StatusBarController.PanelState
+    let onOpen: () -> Void
+
+    var body: some View {
+        ConnectToastView(bluetooth: bluetooth, onOpen: onOpen)
+            .environment(\.budsPresentation, state.toastAt).id(state.toastAt)
+    }
+}
+
 private struct PanelRootView: View {
     @Bindable var bluetooth: BluetoothManager
     var state: StatusBarController.PanelState
     let openDetail: () -> Void
 
     var body: some View {
-        if state.showsDetail && bluetooth.isConnected && bluetooth.status.pro.hasStatus {
+        if state.showsDetail && bluetooth.canControl {
             PopoverView(bluetooth: bluetooth) { state.showsDetail = false }
                 .frame(width: DetailLayout.width)
                 .modifier(PanelChrome())
         } else {
-            MenuPopoverView(bluetooth: bluetooth, openDetail: openDetail).id(state.generation)
+            MenuPopoverView(bluetooth: bluetooth, openDetail: openDetail)
+                .environment(\.budsPresentation, state.openedAt).id(state.generation)
         }
     }
 }

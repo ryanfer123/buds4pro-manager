@@ -1,15 +1,21 @@
 <p align="center"><img src="Docs/MyBuds-Icon.png" width="120" alt="MyBuds"></p>
 
-# MyBuds for Galaxy Buds4 Pro
+# MyBuds for Galaxy Buds4 and Buds4 Pro
 
-A native macOS menu bar controller for the Samsung Galaxy Buds4 Pro (SM-R640). Change noise control, adjust the nine-band equalizer and check both earbuds without leaving the Mac. MyBuds talks to already-paired earbuds over Bluetooth. macOS handles audio and calls.
+Check batteries, switch noise control and adjust nine-band EQ from the Mac menu bar. MyBuds uses the paired Bluetooth connection. macOS handles audio and calls.
+
+**Buds4 Pro (SM-R640)** has been tested on hardware. **Buds4 (SM-R540)** support is experimental in source version 1.3.0. It starts in battery-only mode. [See model differences](#compatibility-and-limits).
 
 <p align="center">
   <img src="Docs/MyBuds-Quick.png" width="43%" alt="Noise control, ANC strength, batteries and quick actions in dark mode">
-  <img src="Docs/MyBuds-Equalizer-Dark.png" width="50%" alt="Nine-band equalizer with the Bass Boost curve in dark mode">
+  <img src="Docs/MyBuds-Standard.png" width="43%" alt="Standard Buds4 in light mode with three ambient volume levels">
 </p>
 
-*Menu bar controls (left) and nine-band EQ (right). These previews use sample device data and original project artwork. Some Liquid Glass effects appear only in a live window.* [See the equalizer in light mode.](Docs/MyBuds-Equalizer.png)
+*Buds4 Pro in dark mode and Buds4 in light mode, shown with sample data. Liquid Glass is most visible in the live panel.*
+
+The connection screen shows the last pair MyBuds recognized. It remembers only the product and finish code. With no history, it shows the black Pro pair. Once connected, click the earbud photo to switch between the inner and outer views. When both buds report being docked, the panel shows their case. The opening animation respects **System Settings → Accessibility → Display → Reduce motion**.
+
+[Equalizer in dark mode](Docs/MyBuds-Equalizer-Dark.png) · [Equalizer in light mode](Docs/MyBuds-Equalizer.png) · [Earbud controls](Docs/MyBuds-Controls.png)
 
 [Build MyBuds](#build-and-open) · [Open when Buds connect](#open-when-buds-connect) · [See what works](#what-works) · [Roadmap](#upcoming-roadmap)
 
@@ -31,13 +37,16 @@ Use Apple silicon, macOS 14 or later and Xcode 26 or newer with the macOS SDK se
 git clone https://github.com/ryanfer123/buds4pro-manager.git
 cd buds4pro-manager
 bash test.sh
+bash Tools/samsung-artwork.sh  # optional product photos
 bash build.sh
 open MyBuds.app
 ```
 
+The optional artwork script downloads the inner, outer and case views for all five finishes from Samsung into a local build cache. Skip that step to build offline with the original fallback illustration. The app never downloads images at launch.
+
 For everyday use, quit MyBuds and move the built app to your Applications folder. Keep one copy running so it owns the earbud control channel. This project builds locally and does not require an Android SDK, Samsung account, APK, cloud service or package manager.
 
-1. Pair your SM-R640 in **System Settings → Bluetooth**.
+1. Pair your Buds4 or Buds4 Pro in **System Settings → Bluetooth**.
 2. Open MyBuds and choose **Allow Bluetooth** if prompted. If access was denied, enable MyBuds under **System Settings → Privacy & Security → Bluetooth**.
 3. Click the menu bar earbuds to see the panel. Right-click or Control-click for a menu of listening modes and EQ presets. **All settings** includes startup, menu bar and device options.
 
@@ -72,6 +81,8 @@ For repeat builds, pass an existing, consistent Apple code-signing identity. Set
 
 ## What works
 
+The table describes the Pro model. See the [standard model limits](#compatibility-and-limits) below.
+
 | Area | Controls and behavior |
 | --- | --- |
 | Power | Left, right and case levels, charging indicators and wearing status. Battery and charging update automatically while connected, even with the panel closed. The panel uses updates pushed by the Buds and checks for fresh readings in the background when none arrive. Select **Refresh** in the Battery section to send one immediate request if a reading looks stuck. **Requested** means the request was sent, not that a new level has arrived. When neither earbud is docked the case may repeat an old percentage, labeled Last reported. Open the lid with an earbud inside to get a fresh case reading. A dash means no level is available. |
@@ -85,7 +96,17 @@ For repeat builds, pass an existing, consistent Apple code-signing identity. Set
 
 ## Compatibility and limits
 
-Development and device testing focused on SM-R640 firmware R640XXU0AZD2. The Mac uses the paired Bluetooth control channel. A device reply confirms a setting, not its acoustic performance.
+### Galaxy Buds4 · SM-R540
+
+The Mac can identify a paired Buds4 by name, check the reported ear type and device IDs, and read the shared status layout. Controls stay locked if the model checks disagree. Select **Try controls** to enable commands for the current connection. Reconnecting returns to battery-only mode.
+
+- Includes Off, Ambient, Adaptive and ANC modes, three ambient volume steps, EQ, balance and gesture settings.
+- Omits Pro-only controls including ANC strength, custom ambient levels, voice and siren detection, and the ear tip fit test.
+- Verified with synthetic packets for black and white Buds4 and offline UI previews. Pairing, battery values, reconnects and command responses still need a physical SM-R540.
+
+### Galaxy Buds4 Pro · SM-R640
+
+Device testing focused on SM-R640 firmware R640XXU0AZD2. The Mac uses the paired Bluetooth control channel. A device reply confirms a setting, not its acoustic performance.
 
 - Dialogue boost and loudness normalization were read back across reconnects. Their audible effect on Mac playback has not been measured.
 - The Buds acknowledged changing the head-tracking flag. The Mac received live orientation data. The spatial switches do not add Samsung's system-wide 360 Audio renderer.
@@ -96,12 +117,10 @@ Development and device testing focused on SM-R640 firmware R640XXU0AZD2. The Mac
 
 ## Upcoming roadmap
 
-**Supported today:** Galaxy Buds4 Pro (SM-R640). The models below are planned, not supported by the current release. No dates are committed.
-
 | Priority | Planned work |
 | --- | --- |
-| Next: **Galaxy Buds4** (non-Pro) | Verify device detection, reconnects, and battery and charging readings on real hardware. Then test listening modes and EQ before enabling those controls. |
-| After that: **Galaxy Buds3 and Buds3 Pro** | Test each model separately and show only the controls its hardware and firmware support. |
+| **Galaxy Buds4** | Verify charging, reconnects, listening modes and EQ on hardware before enabling controls by default. |
+| **Galaxy Buds3 and Buds3 Pro** | Test each model separately and show only the controls its hardware and firmware support. |
 | More reliable connections | Test reconnects after sleep, lid open/close, and switching audio devices. Make stale battery readings and reconnect errors easier to understand. |
 | Easier installation | Work toward Developer ID signing and notarization. Verify the signed background watcher separately; the macOS 26 Shortcuts setup remains available. |
 | Better hardware coverage | Maintain a model and firmware compatibility table and record which features were tested on real devices. |
@@ -114,7 +133,7 @@ Want to help test? [Open a GitHub issue](https://github.com/ryanfer123/buds4pro-
 - `MyBuds.app/Contents/MacOS/MyBuds --preview .build/previews` renders sample screens without a Bluetooth session.
 - Quit a running copy before using `MyBuds.app/Contents/MacOS/MyBuds --probe` to inspect a paired device for ten seconds. Append `--capture .build/live` for live renders. Diagnostics may include the Bluetooth name and firmware. Review them before sharing.
 - `bash Tools/artwork.sh` regenerates the icon and original fallback illustration from the drawing code. All required artwork is checked in.
-- App preset rules and preferences are local. No device logs, extracted APKs, Samsung artwork or personal screenshots are included in this repository.
+- App preset rules and preferences are local. The repository contains sample UI screenshots. Device logs, APKs, standalone Samsung product assets and personal screenshots stay out of Git.
 
 ## Credits and license
 
@@ -122,4 +141,8 @@ MyBuds is a modified version of [Budsy by Vedat Kılıç](https://github.com/ved
 
 Thank you to [Tim Schneeberger and the GalaxyBudsClient contributors](https://github.com/timschneeb/GalaxyBudsClient) for their public protocol research. The [extended status decoder](https://github.com/timschneeb/GalaxyBudsClient/blob/89fb91e2c8e6a05975691f2133b750cfb4a1fce8/GalaxyBudsClient/Message/Decoder/ExtendedStatusUpdateDecoder.cs) and [Buds4 Pro fixtures](https://github.com/timschneeb/GalaxyBudsClient/tree/89fb91e2c8e6a05975691f2133b750cfb4a1fce8/GalaxyBudsClient.Tests/Buds4Pro) helped cross-check the SM-R640 layout.
 
-SM-R640 interoperability work also drew on local analysis of Samsung Galaxy Wearable and the separate Galaxy Buds plugin (`com.samsung.accessory.budsunitemgr`, version 9.0.10.3700) using [JADX](https://github.com/skylot/jadx), plus tests on paired hardware. The repository contains the Swift implementation. Samsung and Galaxy Buds are trademarks of Samsung Electronics. This is an independent project with no Samsung affiliation or endorsement.
+The SM-R540 implementation references the [Buds4 device specification](https://github.com/timschneeb/GalaxyBudsClient/blob/89fb91e2c8e6a05975691f2133b750cfb4a1fce8/GalaxyBudsClient/Model/Specifications/Buds4DeviceSpec.cs), the [shorter Buds4 status test](https://github.com/timschneeb/GalaxyBudsClient/blob/89fb91e2c8e6a05975691f2133b750cfb4a1fce8/GalaxyBudsClient.Tests/Buds4Pro/ExtendedStatusUpdateTests.cs) and [Samsung’s feature matrix](https://image-us.samsung.com/us/wearables/galaxy-buds4/images/Buds4_Series_Available_Features_by_Device.pdf).
+
+Product photography shown in the UI previews belongs to Samsung Electronics. The optional script references Samsung’s [Buds4](https://www.samsung.com/us/audio-sound/galaxy-buds4/), [Buds4 Pro](https://www.samsung.com/us/audio-sound/galaxy-buds4-pro/) and [UK black Pro](https://www.samsung.com/uk/audio-sound/galaxy-buds/galaxy-buds4-pro-black-sm-r640nzkaeub/) galleries. Samsung images are outside the project’s MIT license.
+
+Buds4 series interoperability work also drew on local analysis of Samsung Galaxy Wearable and the separate Galaxy Buds plugin (`com.samsung.accessory.budsunitemgr`, version 9.0.10.3700) using [JADX](https://github.com/skylot/jadx), plus tests on paired hardware. The repository contains the Swift implementation. Samsung and Galaxy Buds are trademarks of Samsung Electronics. This is an independent project with no Samsung affiliation or endorsement.

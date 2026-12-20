@@ -51,6 +51,19 @@ struct PanelSwitch: ToggleStyle {
 /// as tall as its content up to `DetailLayout.height`, beyond which it
 /// scrolls — short pages like Find earbuds don't trail an empty half-panel,
 /// and the panel re-anchors under the icon whenever its height changes.
+struct PageEntrance: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
+    var fromRight = true
+    func body(content: Content) -> some View {
+        let hidden = !appeared && !reduceMotion && !CommandLine.arguments.contains("--preview") && !CommandLine.arguments.contains("--probe")
+        content
+            .offset(x: hidden ? (fromRight ? 14 : -14) : 0)
+            .opacity(hidden ? 0.45 : 1)
+            .onAppear { withAnimation(.easeOut(duration: 0.2)) { appeared = true } }
+    }
+}
+
 struct DetailPage<Content: View>: View {
     let title: LocalizedStringKey
     let onBack: () -> Void
@@ -84,6 +97,7 @@ struct DetailPage<Content: View>: View {
         .padding(.horizontal, 8)
         .padding(.bottom, 8)
         .frame(width: DetailLayout.width)
+        .modifier(PageEntrance())
     }
 }
 
@@ -117,10 +131,12 @@ struct GlassDivider: View {
 struct GlassRow<Trailing: View>: View {
     let title: LocalizedStringKey
     var subtitle: LocalizedStringKey?
+    var icon: String?
     @ViewBuilder let trailing: () -> Trailing
 
     var body: some View {
         HStack(spacing: 10) {
+            if let icon { Image(systemName: icon).frame(width: 16).accessibilityHidden(true) }
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.system(size: 13))
                 if let subtitle {
@@ -138,12 +154,13 @@ struct GlassRow<Trailing: View>: View {
 /// A row whose control is a switch.
 struct GlassToggleRow: View {
     let title: LocalizedStringKey
+    var icon: String?
     var subtitle: LocalizedStringKey?
     let isOn: Bool
     let onChange: (Bool) -> Void
 
     var body: some View {
-        GlassRow(title: title, subtitle: subtitle) {
+        GlassRow(title: title, subtitle: subtitle, icon: icon) {
             Toggle("", isOn: Binding(get: { isOn }, set: onChange))
                 .labelsHidden().accessibilityLabel(Text(title))
                 .toggleStyle(PanelSwitch())

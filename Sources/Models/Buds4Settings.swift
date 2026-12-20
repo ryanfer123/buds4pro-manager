@@ -1,8 +1,8 @@
 import Foundation
 
-/// SM-R640 status and command layouts. Preserve the other side of a paired
+/// SM-R540 and SM-R640 status and command layouts. Preserve the other side of a paired
 /// setting, and don't infer values for fields omitted by earlier firmware.
-struct R640 {
+struct Buds4Settings {
     enum Gesture: Int, CaseIterable, Identifiable {
         case single = 3, double = 2, triple = 1, hold = 0, answer = 4, decline = 5, swipe = 6
         var id: Int { rawValue }
@@ -47,13 +47,34 @@ struct R640 {
     var adaptSound = false
     var revision: UInt8 = 0
     var modelID: Int = 0
-    var hasStatus: Bool { modelID != 0 }
+    var model: BudsModel? { BudsModel.fromDeviceID(modelID) }
+    var hasStatus: Bool { model != nil }
+
+    func permits(_ command: MessageId, connected: BudsModel?, experimental: Bool) -> Bool {
+        guard let model, model == connected else { return false }
+        if model == .buds4Pro { return true }
+        guard experimental else { return false }
+        // Allow only shared commands on the open-fit model.
+        switch command {
+        case .noiseControls, .ambientVolume, .equalizer, .customEqualize,
+             .adaptiveVolume, .adaptiveEQ, .balance, .autoPause, .lockTouchpad,
+             .setTouchpadOption, .setTouchAndHoldNoiseControls, .setAncWithOneEarbud,
+             .setSidetone, .setCallPathControl, .setSeamlessConnection,
+             .gameMode, .headGesture, .sensor, .findMyEarbudsStart, .findMyEarbudsStop, .muteEarbud:
+            return true
+        default: return false
+        }
+    }
 
     init() {}
     init?(_ p: Data) {
-        guard p.count >= 54, p[1] == 13 else { return nil }
+        guard p.count >= 54 else { return nil }
+        // Ear type on the wire is distinct from the client library's model enum.
         let ids = [14,16].map { Int(p[$0]) + 256 * Int(p[$0+1]) }
-        guard let color = ids.first(where: { (359...361).contains($0) }) else { return nil }
+            .filter { $0 != 0 && $0 != 0xffff }
+        guard let color = ids.first, let family = BudsModel.fromDeviceID(color),
+              ids.allSatisfy({ BudsModel.fromDeviceID($0) == family }),
+              p[1] == (family == .buds4 ? 14 : 13) else { return nil }
         modelID = color
         revision = p[0]
         gestures = p[10]
@@ -63,11 +84,12 @@ struct R640 {
         reduction = min(14, Int(p[37]))
         boost = p[40] == 1
         autoPause = p[46] == 1
-        voice = p[47] == 1
+        voice = family == .buds4Pro && p[47] == 1
         adaptiveEQ = p[49] == 1
         adaptiveVolume = p[50] == 1
-        siren = p[52] == 1
+        siren = family == .buds4Pro && p[52] == 1
         adaptSound = p[53] == 1
+        guard family == .buds4Pro else { return }
         spatial = Pair(p[35], p[42])
         if p.count >= 59 && revision >= 4 { effects = Pair(p[57], p[58]) }
         if p.count >= 62 {
@@ -108,5 +130,23 @@ struct BudPose {
     }
     func degrees(from start: BudPose) -> Double {
         360 / .pi * acos(min(1, abs((vector * start.vector).sum())))
+    }
+}
+
+/// Only keep the non-unique product/finish code. Never persist names, addresses,
+/// serial numbers, or old battery readings for the connection screen.
+enum LastBuds {
+    private static let key = "lastBudsFinishID"
+
+    static func read(from defaults: UserDefaults = .standard) -> Int? {
+        let id = defaults.integer(forKey: key)
+        return BudsModel.fromDeviceID(id) != nil ? id : nil
+    }
+
+    static func remember(_ settings: Buds4Settings, connected: BudsModel?,
+                         in defaults: UserDefaults = .standard) {
+        guard let connected, settings.model == connected,
+              settings.modelID != read(from: defaults) else { return }
+        defaults.set(settings.modelID, forKey: key)
     }
 }
