@@ -4,7 +4,7 @@
 
 Check batteries, switch noise control and adjust nine-band EQ from the Mac menu bar. MyBuds uses the paired Bluetooth connection. macOS handles audio and calls.
 
-**Buds4 Pro (SM-R640)** has been tested on hardware. **Buds4 (SM-R540)** support is experimental in source version 1.3.0. It starts in battery-only mode. [See model differences](#compatibility-and-limits).
+**Buds4 Pro (SM-R640)** has been tested on hardware. **Buds4 (SM-R540)** support is experimental as of version 1.3.0. It starts in battery-only mode. [See model differences](#compatibility-and-limits).
 
 <p align="center">
   <img src="Docs/MyBuds-Quick.png" width="43%" alt="Noise control, ANC strength, batteries and quick actions in dark mode">
@@ -17,7 +17,7 @@ The connection screen shows the last pair MyBuds recognized. It remembers only t
 
 [Equalizer in dark mode](Docs/MyBuds-Equalizer-Dark.png) · [Equalizer in light mode](Docs/MyBuds-Equalizer.png) · [Earbud controls](Docs/MyBuds-Controls.png)
 
-[Build MyBuds](#build-and-open) · [Open when Buds connect](#open-when-buds-connect) · [See what works](#what-works) · [Roadmap](#upcoming-roadmap)
+[Settings](Docs/MyBuds-Settings.png) · [Mac and Galaxy phone](#mac-and-galaxy-phone) · [Build MyBuds](#build-and-open) · [Open when Buds connect](#open-when-buds-connect) · [See what works](#what-works) · [Roadmap](#upcoming-roadmap)
 
 <details>
 <summary>See battery charging and device information</summary>
@@ -94,6 +94,21 @@ The table describes the Pro model. See the [standard model limits](#compatibilit
 | Low battery alerts | Optional macOS notifications for fresh, noncharging earbud or case readings at 15% or less. Enable in **All settings**. No alerts for last-reported case levels. |
 | Utilities | Local finder, fit test and firmware version. Remove both earbuds before using the finder. Its sound stops on exit or after 15 seconds. |
 
+## Mac and Galaxy phone
+
+Version 1.3.1 adds an **experimental, opt-in Buds4 Pro** setting. Samsung officially supports [Auto Switch on compatible Galaxy devices](https://www.samsung.com/us/support/answer/ANS10002627/). Community results with a Mac vary. This implementation has offline protocol tests and needs a live two-device test.
+
+1. Pair the earbuds with both devices. Enable **Auto Switch** on the Galaxy phone.
+2. Connect the Buds to the Mac. In **All settings → Mac & Galaxy phone**, enable **Seamless earbud connection** and **Keep both connected**. Setup may briefly interrupt audio.
+3. If the phone disconnected, reconnect it. Check both Bluetooth menus. **Version confirmed** means the Buds echoed the Mac’s compatibility version. It does not establish that both audio links stayed up.
+4. For automatic handoff, enable **Switch on Mac playback** and select the Buds as the Mac’s audio output. Test Mac playback, then phone media and a phone call. One source plays at a time.
+
+MyBuds advertises a temporary version on a separate Bluetooth service after it recognizes a paired Pro. It leaves pairing and account data alone. The opt-in preference applies to subsequent Buds4 Pro connections. A new period of active Mac audio can trigger one focus request when the version is confirmed and a fresh report indicates background focus without a call. Core Audio reports device activity, which can include silent streams. MyBuds neither records audio nor changes system volume. The phone and earbud firmware handle phone-side switching.
+
+Turn off **Keep both connected** and close the case with both buds inside to clear the temporary setting. The regular **Disconnect** and **Connect on Mac** controls remain available.
+
+[Preview the setup panel](Docs/MyBuds-Multipoint.png)
+
 ## Compatibility and limits
 
 ### Galaxy Buds4 · SM-R540
@@ -140,6 +155,8 @@ Want to help test? [Open a GitHub issue](https://github.com/ryanfer123/buds4pro-
 MyBuds is a modified version of [Budsy by Vedat Kılıç](https://github.com/vedatkilic/budsy/tree/c2b4ebb50638daa320a05261831a57be6744d37e). Its native menu bar architecture, Bluetooth transport, settings views and localization resources provided the starting point. The original copyright notice and [MIT license](LICENSE) are retained.
 
 Thank you to [Tim Schneeberger and the GalaxyBudsClient contributors](https://github.com/timschneeb/GalaxyBudsClient) for their public protocol research. The [extended status decoder](https://github.com/timschneeb/GalaxyBudsClient/blob/89fb91e2c8e6a05975691f2133b750cfb4a1fce8/GalaxyBudsClient/Message/Decoder/ExtendedStatusUpdateDecoder.cs) and [Buds4 Pro fixtures](https://github.com/timschneeb/GalaxyBudsClient/tree/89fb91e2c8e6a05975691f2133b750cfb4a1fce8/GalaxyBudsClient.Tests/Buds4Pro) helped cross-check the SM-R640 layout.
+
+The experimental Mac and Galaxy phone feature draws on [id6917824’s multipoint research and device reports](https://github.com/timschneeb/GalaxyBudsClient/pull/729) and [hoshsadiq’s Buds4 Pro macOS focus experiments](https://github.com/hoshsadiq/buds4-pro-poc). MyBuds implements its own Swift session and playback policy.
 
 The SM-R540 implementation references the [Buds4 device specification](https://github.com/timschneeb/GalaxyBudsClient/blob/89fb91e2c8e6a05975691f2133b750cfb4a1fce8/GalaxyBudsClient/Model/Specifications/Buds4DeviceSpec.cs), the [shorter Buds4 status test](https://github.com/timschneeb/GalaxyBudsClient/blob/89fb91e2c8e6a05975691f2133b750cfb4a1fce8/GalaxyBudsClient.Tests/Buds4Pro/ExtendedStatusUpdateTests.cs) and [Samsung’s feature matrix](https://image-us.samsung.com/us/wearables/galaxy-buds4/images/Buds4_Series_Available_Features_by_Device.pdf).
 

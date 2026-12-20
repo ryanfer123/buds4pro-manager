@@ -3,6 +3,7 @@ import SwiftUI
 
 struct DashboardView: View {
     @Bindable var bluetooth: BluetoothManager
+    @State private var showMultipoint = false
     @State private var showMotion = false
     @State private var showSoundAnc = false
     @State private var showEarbudControls = false
@@ -24,6 +25,8 @@ struct DashboardView: View {
     var body: some View {
         if showsShortcutsSetup {
             ShortcutsSetupView { showsShortcutsSetup = false }
+        } else if showMultipoint && bluetooth.connectedModel == .buds4Pro {
+            MultipointView(bluetooth: bluetooth) { showMultipoint = false }
         } else if showMotion {
             MotionView(bluetooth: bluetooth) { showMotion = false }
         } else if showSoundAnc {
@@ -42,7 +45,7 @@ struct DashboardView: View {
                 Color.clear.frame(height: 10)
                 pageRows
                 Color.clear.frame(height: 10)
-                VStack(spacing: 4) { appRows }.padding(6).groupedSettings()
+                VStack(spacing: 1) { appRows }.padding(6).groupedSettings()
             }
             .padding(.vertical, 10)
             .padding(.horizontal, 13)
@@ -62,30 +65,34 @@ struct DashboardView: View {
             Button(action: onBack) {
                 Image(systemName: "chevron.backward").foregroundStyle(Color.accentColor).font(.headline).frame(width: 32, height: 32).budGlass(radius: 16, interactive: true)
             }.buttonStyle(.plain).help("Quick controls")
-            BudsArt(model: status.settings.modelID).frame(width: 86,height: 58)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: bluetooth.connectedName
-                     ?? bluetooth.connectedModel?.rawValue ?? "Galaxy Buds")
-                    .font(.system(size: 15, weight: .semibold))
+                Text("Settings").font(.system(size: 19, weight: .semibold, design: .rounded))
+                Text(verbatim: bluetooth.connectedName ?? bluetooth.connectedModel?.rawValue ?? "Galaxy Buds")
+                    .font(.callout).foregroundStyle(.secondary)
                     .lineLimit(1)
                 BatteryGlyphLine(
                     status: status,
                     showsCase: bluetooth.connectedModel?.supportsCaseBattery == true)
             }
             Spacer(minLength: 0)
+            BudsArt(model: status.settings.modelID, side: status.bothDocked ? .docked : .outer)
+                .frame(width: 78, height: 56)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
     }
 
     private var pageRows: some View {
-        VStack(spacing: 5) {
-            pageRow("Sound & ANC", icon: "ear.badge.waveform", color: .blue) { showSoundAnc = true }
-            pageRow("Equalizer", icon: "slider.vertical.3", color: .orange) { showEqualizer = true }
-            pageRow("Earbud controls", icon: "hand.tap.fill", color: .indigo) { showEarbudControls = true }
-            pageRow("Motion & gaming", icon: "person.wave.2.fill", color: .purple) { showMotion = true }
+        VStack(spacing: 1) {
+            pageRow("Sound & ANC", icon: "ear.badge.waveform", color: .blue, value: status.noiseControlMode.shortName) { showSoundAnc = true }
+            pageRow("Equalizer", icon: "slider.vertical.3", color: .indigo, value: status.equalizerPreset.displayName, curve: status.curve) { showEqualizer = true }
+            pageRow("Earbud controls", icon: "hand.tap.fill", color: .blue) { showEarbudControls = true }
+            pageRow("Motion & gaming", icon: "person.wave.2.fill", color: .indigo) { showMotion = true }
             pageRow("Find earbuds", icon: "location.viewfinder", color: .green) { showFindMyEarbuds = true }
-            pageRow("About", icon: "info", color: .gray) { showAbout = true }
+            if bluetooth.connectedModel == .buds4Pro {
+                pageRow("Mac & Galaxy phone", icon: "laptopcomputer.and.iphone", color: .teal, value: bluetooth.multipoint.enabled ? "On" : "Off") { showMultipoint = true }
+            }
+            pageRow("About", icon: "info", color: .gray, value: bluetooth.connectedModel?.modelNumber) { showAbout = true }
         }.padding(6).groupedSettings()
     }
 
@@ -93,7 +100,7 @@ struct DashboardView: View {
 
     @ViewBuilder
     private var appRows: some View {
-        row("Menu bar shows", icon: "menubar.rectangle", color: .gray) {
+        row("Menu bar shows", icon: "menubar.rectangle", color: .blue) {
             Menu {
                 ForEach(MenuBarDisplay.allCases) { option in
                     Button {
@@ -120,7 +127,7 @@ struct DashboardView: View {
             .labelsHidden().toggleStyle(PanelSwitch()).controlSize(.small)
         }
         row("Low battery alerts",
-            subtitle: "At 15% or less, if not charging",
+            subtitle: "15% or less",
             icon: "battery.25percent", color: .orange) {
             Toggle("Low battery alerts", isOn: Binding(
                 get: { batteryAlerts.enabled },
@@ -137,7 +144,7 @@ struct DashboardView: View {
                 glyph("bolt.fill", color: .blue)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Open on connection").font(.system(size: 13))
-                    Text("Set up in Shortcuts · macOS 26 or later")
+                    Text("Set up in Shortcuts")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -180,7 +187,7 @@ struct DashboardView: View {
         }
         Button { bluetooth.disconnect() } label: {
             HStack(spacing: 10) {
-                glyph("xmark", color: .gray)
+                glyph("eject.fill", color: .gray)
                 Text("Disconnect").font(.system(size: 13))
                 Spacer(minLength: 0)
             }
@@ -217,10 +224,15 @@ struct DashboardView: View {
     }
 
     private func pageRow(
-        _ title: LocalizedStringKey, icon: String, color: Color, action: @escaping () -> Void
+        _ title: LocalizedStringKey, icon: String, color: Color, value: String? = nil, curve: [Int]? = nil, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             row(title, icon: icon, color: color) {
+                if let curve {
+                    EQLine(bands: curve).stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1.7, lineCap: .round))
+                        .frame(width: 48, height: 22).accessibilityHidden(true)
+                }
+                if let value { Text(verbatim: value).font(.callout).foregroundStyle(.secondary) }
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.tertiary)
@@ -235,6 +247,6 @@ struct DashboardView: View {
             .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: 24, height: 24)
-            .background(Circle().fill(color))
+            .background(color.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
     }
 }

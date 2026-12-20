@@ -11,6 +11,12 @@ enum EqualizerPreset: Int, CaseIterable, Identifiable, Sendable {
 
     var id: Int { rawValue }
 
+    func advanced(by step: Int) -> Self {
+        let presets = Self.allCases
+        let index = presets.firstIndex(of: self) ?? 0
+        return presets[(index + step % presets.count + presets.count) % presets.count]
+    }
+
     var displayName: String {
         switch self {
         case .off: "Normal"

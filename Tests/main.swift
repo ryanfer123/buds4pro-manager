@@ -32,7 +32,7 @@ for i in 3..<(packet.count-1) {
     bad[i] ^= 1
     precondition(SppMessage.decode(bad) == nil)
 }
-print("PASS · Buds4Settings settings, device matching, command layouts, CRC and truncation checks")
+print("PASS · Buds4 Pro settings, device matching, command layouts, CRC and truncation checks")
 precondition(status.effects?.data == Data([0,0]) && status.spatial?.data == Data([1,1]))
 precondition(Buds4Settings(payload.prefix(58))?.effects == nil)
 var flags = payload
@@ -220,3 +220,61 @@ func verifyLastBuds() {
 }
 verifyLastBuds()
 print("PASS · last connected model and finish persist across launches and ignore mismatched status")
+
+// Public SMEP interoperability vectors from GalaxyBudsClient #729 and the
+// Buds4 Pro macOS audio focus research linked in README.
+precondition(MultipointProtocol.advertise(true) ==
+    Data([0xfc,11,0,1,0x43,4,3,4,0,0,11,2,0x1e,0xaf,0xcc]))
+precondition(MultipointProtocol.requestMacAudio == Data([0xfc,5,0x10,1,0x71,1,0x79,0x1c,0xcc]))
+precondition(SppMessage.decode(MultipointProtocol.advertise(false))?.payload.last == 0)
+func notification(_ version: UInt8, fragment: Bool = false) -> Data {
+    SppMessage(messageId: .smep, payload: Data([0x45,2,5,76,11,0,0,version,0,0,0]),
+               isFragment: fragment).encode(legacy: false)
+}
+let notice = notification(2)
+for boundary in 0..<notice.count {
+    var decoder = MultipointProtocol()
+    precondition(decoder.receive(notice.prefix(boundary)) == nil)
+    precondition(decoder.receive(notice.dropFirst(boundary)) == 2)
+}
+var decoder = MultipointProtocol()
+var corrupt = notice
+corrupt[8] ^= 1
+precondition(decoder.receive(corrupt) == nil)
+precondition(decoder.receive(notification(2, fragment: true)) == nil)
+precondition(decoder.receive(Data([1,3,4]) + notice + notification(3)) == 3)
+precondition(decoder.receive(MultipointProtocol.advertise(true)) == nil)
+precondition(decoder.receive(notification(0)) == 0)
+print("PASS · SMEP version and Mac focus frames, CRC, split notifications and version reset")
+
+func testAudioFocus() {
+    let base = Date()
+    let music = MultipointReport(Data([1,1,0,1,1]))!
+    precondition(MultipointReport(Data([1,1,0,1])) == nil)
+    precondition(MultipointReport(Data([1,1,0,2,0])) == nil)
+    var policy = PlaybackHandoff()
+    func check(_ second: Double, _ report: MultipointReport?, running: Bool = true, age: Double = 0) -> Bool {
+        policy.shouldRequest(running: running, report: report, observed: base.addingTimeInterval(second - age),
+                             now: base.addingTimeInterval(second))
+    }
+    precondition(!check(0, nil) && policy.needsReport(at: base))
+    precondition(!check(0.5, music) && check(1.1, music) && !policy.needsReport(at: base.addingTimeInterval(2)))
+    precondition(!check(3, music) && !check(4, music, running: false))
+    precondition(!check(5, music) && !check(6, music))
+    precondition(!check(10, nil, running: false))
+    precondition(!check(11, nil) && !check(14, music, age: 3) && !check(16, music))
+    for packet: [UInt8] in [[1,1,0,1,2],[1,1,0,1,16],[1,1,0,0,1],[1,0,0,1,1],[1,1,0,1,128]] {
+        policy = PlaybackHandoff()
+        precondition(!check(0, nil) && !check(1.1, MultipointReport(Data(packet))))
+        precondition(!check(2, music))
+        precondition(!check(3, nil, running: false) && !check(4, nil) && check(5.1, music))
+    }
+}
+testAudioFocus()
+print("PASS · ignore calls, stale status, brief streams, current Mac focus and duplicate handoffs")
+precondition(EqualizerPreset.off.advanced(by: -1) == .custom)
+precondition(EqualizerPreset.custom.advanced(by: 1) == .off)
+for preset in EqualizerPreset.allCases {
+    precondition(preset.advanced(by: 1).advanced(by: -1) == preset)
+}
+print("PASS · EQ next and previous preset navigation wraps in both directions")

@@ -28,6 +28,7 @@ struct EQLine: Shape {
 struct EqualizerView: View {
     @Bindable var bluetooth: BluetoothManager
     let onBack: () -> Void
+    @State var hoveredBand: Int?
 
     private var status: BudsStatus { bluetooth.status }
     @Environment(\.colorScheme) var scheme
@@ -36,8 +37,12 @@ struct EqualizerView: View {
     @State private var curveRequest: Bool?
     private var tint: Color { scheme == .dark ? Color(red: 0.42, green: 0.73, blue: 1) : Color(red: 0.06, green: 0.35, blue: 0.85) }
 
-    private let frequencies = ["63", "125", "250", "500", "1k",
-                               "2k", "4k", "8k", "16k"]
+    private let frequencies = ["63", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"]
+
+    private func frequency(_ index: Int) -> String {
+        let label = frequencies[index]
+        return label.hasSuffix("k") ? "\(label.dropLast()) kHz" : "\(label) Hz"
+    }
 
     /// Whether the user is on the custom preset (bars are draggable).
     private var isCustom: Bool { status.equalizerPreset == .custom }
@@ -48,7 +53,7 @@ struct EqualizerView: View {
             presetSection
             GlassDivider()
             GlassSection(title: "Sound profile") {
-                GlassRow(title: "Stereo balance") {
+                GlassRow(title: "Balance", icon: "speaker.wave.2") {
                     Text("L").foregroundStyle(.secondary)
                     Slider(value: Binding(get: { Double(status.settings.balance) }, set: {
                         bluetooth.setBalance(Int($0.rounded()))
@@ -56,10 +61,10 @@ struct EqualizerView: View {
                     Text("R").foregroundStyle(.secondary)
                     Button("Center") { bluetooth.setBalance(16) }.disabled(status.settings.balance == 16)
                 }
-                GlassToggleRow(title: "Adaptive EQ", isOn: status.settings.adaptiveEQ) {
+                GlassToggleRow(title: "Adaptive EQ", icon: "waveform.path", isOn: status.settings.adaptiveEQ) {
                     bluetooth.setOption(.adaptiveEQ, $0)
                 }
-                GlassRow(title: "Adapt sound") { Text(status.settings.adaptSound ? "On" : "Off").foregroundStyle(.secondary) }
+                GlassRow(title: "Adapt sound", icon: "ear") { Text(status.settings.adaptSound ? "On" : "Off").foregroundStyle(.secondary) }
             }
             GlassDivider()
             perApp
@@ -69,7 +74,7 @@ struct EqualizerView: View {
     @State private var runningApps: [String: String] = [:]
     private var perApp: some View {
         GlassSection(title: "App presets") {
-            GlassFootnote(text: "Use a preset while an app is in front. It applies to all Mac audio.")
+            GlassFootnote(text: "The active app sets EQ for all Mac audio.")
             ForEach(bluetooth.appPresets.keys.sorted(), id: \.self) { id in
                 HStack {
                     Text(runningApps[id] ?? id).lineLimit(1).truncationMode(.middle)
@@ -82,7 +87,7 @@ struct EqualizerView: View {
                     }.buttonStyle(.plain).accessibilityLabel("Remove app preset")
                 }.padding(.horizontal, 10)
             }
-            Menu("Add running app…") {
+            Menu("Add app…") {
                 ForEach(runningApps.keys.sorted(by: { (runningApps[$0] ?? $0) < (runningApps[$1] ?? $1) }), id: \.self) { id in
                     Menu(runningApps[id] ?? id) { presetChoices(for: id) }
                 }
@@ -103,27 +108,43 @@ struct EqualizerView: View {
 
     // MARK: - Preset
 
-    /// Seven presets with labels as long as "Treble Boost" don't fit a pill
-    /// across the panel, so the chooser stays a menu at the row's trailing edge.
+    private func cyclePreset(_ step: Int) -> some View {
+        Button {
+            bluetooth.setEqualizer(status.equalizerPreset.advanced(by: step))
+        } label: {
+            Image(systemName: step < 0 ? "chevron.left" : "chevron.right")
+                .font(.system(size: 12, weight: .semibold)).foregroundStyle(tint)
+                .frame(width: 30, height: 30)
+                .background(tint.opacity(0.10), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(GlassRowButtonStyle(radius: 15))
+        .accessibilityLabel(step < 0 ? "Previous preset" : "Next preset")
+    }
+
     private var presetSection: some View {
         GlassSection {
-            GlassRow(title: "Preset") {
+            HStack(spacing: 8) {
                 Menu {
                     ForEach(EqualizerPreset.allCases) { preset in
                         Button { bluetooth.setEqualizer(preset) } label: {
-                            Text(LocalizedStringKey(preset.displayName))
+                            Label(LocalizedStringKey(preset.displayName),
+                                  systemImage: preset == status.equalizerPreset ? "checkmark" : preset.iconName)
                         }
                     }
                 } label: {
-                    HStack(spacing: 4) {
+                    HStack(spacing: 8) {
+                        Image(systemName: status.equalizerPreset.iconName).foregroundStyle(tint)
                         Text(LocalizedStringKey(status.equalizerPreset.displayName))
-                        Image(systemName: "chevron.up.chevron.down").font(.system(size: 11))
-                    }
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
+                            .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    }.padding(.horizontal, 5).frame(height: 32)
                 }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            }
+                .menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize()
+                .accessibilityLabel("Equalizer preset").accessibilityValue(status.equalizerPreset.displayName)
+                Spacer()
+                cyclePreset(-1)
+                cyclePreset(1)
+            }.padding(.horizontal, 9)
 
             if let bands = status.curve {
                 graphSection(bands)
@@ -156,13 +177,21 @@ struct EqualizerView: View {
             HStack(spacing: 0) {
                 ForEach(0..<9, id: \.self) { i in
                     let value = displayBands[i]
-                    Text(value > 0 ? "+\(value)" : "\(value)").font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .foregroundStyle(value == 0 ? Color.secondary : tint).frame(maxWidth: .infinity)
+                    Text(value > 0 ? "+\(value)" : "\(value)").font(.system(size: 12, weight: .semibold, design: .rounded)).monospacedDigit()
+                        .foregroundStyle(value == 0 && hoveredBand != i ? Color.secondary : tint).frame(maxWidth: .infinity)
                 }
             }
             GeometryReader { geo in
                 let spacing = geo.size.width/9
                 ZStack {
+                    HStack(spacing: 0) {
+                        ForEach(0..<9, id: \.self) { i in
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .fill(tint.opacity(hoveredBand == i ? 0.13 : 0))
+                                .padding(.horizontal, 2)
+                                .overlay { Rectangle().fill(.secondary.opacity(0.14)).frame(width: 1) }
+                        }
+                    }.allowsHitTesting(false)
                     ForEach(0..<5, id: \.self) { i in
                         Rectangle().fill(Color.secondary.opacity(i == 2 ? 0.35 : 0.12))
                             .frame(height: 1).offset(y: CGFloat(i - 2)*34)
@@ -173,20 +202,31 @@ struct EqualizerView: View {
                     EQLine(bands: displayBands).stroke(tint, lineWidth: 2.5).padding(.horizontal,spacing/2)
                     HStack(spacing: 0) {
                         ForEach(0..<9, id: \.self) { i in
-                            band(i, value: displayBands[i]).frame(width: spacing, height: 136)
+                            band(i, value: displayBands[i])
+                                .frame(width: spacing, height: 136).contentShape(Rectangle())
+                                .onHover { inside in
+                                    if inside { hoveredBand = i }
+                                    else if hoveredBand == i { hoveredBand = nil }
+                                }
                         }
                     }
                 }
             }.frame(height: 136).padding(.vertical, 5)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: status.equalizerPreset)
             HStack(spacing: 0) {
-                ForEach(frequencies, id: \.self) { label in
-                    Text(label).font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                ForEach(frequencies.indices, id: \.self) { i in
+                    Text(frequencies[i]).font(.caption.weight(.medium))
+                        .foregroundStyle(hoveredBand == i ? tint : .secondary).frame(maxWidth: .infinity)
                 }
             }
             HStack {
-                Text(isCustom ? "Drag a band to adjust" : "Frequency (Hz) · Gain (dB)")
-                    .font(.caption).foregroundStyle(.secondary)
+                if let index = hoveredBand {
+                    Text(verbatim: "\(frequency(index))  ·  \(displayBands[index] > 0 ? "+" : "")\(displayBands[index]) dB")
+                        .monospacedDigit().font(.callout).foregroundStyle(tint)
+                } else {
+                    Text(isCustom ? "Drag to adjust" : "63 Hz – 16 kHz")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Spacer()
                 if isCustom {
                     Button("Reset to flat") { bluetooth.setCustomEqualizer(bands: Array(repeating: 0, count: 9)) }
@@ -200,7 +240,7 @@ struct EqualizerView: View {
                         .help("Replace your custom curve with the selected preset")
                 }
             }.padding(.horizontal, 5)
-        }.padding(8)
+        }.padding(8).onDisappear { hoveredBand = nil }
     }
 
     @ViewBuilder
@@ -208,9 +248,11 @@ struct EqualizerView: View {
         let point = Circle().fill(.white)
             .frame(width: isCustom ? 15 : 8, height: isCustom ? 15 : 8)
             .overlay(Circle().stroke(tint, lineWidth: 2))
+            .scaleEffect(hoveredBand == index ? 1.25 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hoveredBand)
             .offset(y: CGFloat(-value)*6.8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .accessibilityElement().accessibilityLabel("\(frequencies[index]) Hz")
+            .accessibilityElement().accessibilityLabel(Text(verbatim: frequency(index)))
             .accessibilityValue("\(value) dB")
         if isCustom {
             point.contentShape(Rectangle())

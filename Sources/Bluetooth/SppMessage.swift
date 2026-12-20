@@ -58,7 +58,7 @@ struct SppMessage: Sendable {
             header |= 0x1000
         }
 
-        data.append(0xFD)
+        data.append(messageId == .smep ? 0xFC : 0xFD)
         data.append(UInt8(header & 0xFF))
         data.append(UInt8(header >> 8))
         data.append(messageId.rawValue)
@@ -70,7 +70,7 @@ struct SppMessage: Sendable {
         data.append(UInt8(crc & 0xFF))
         data.append(UInt8(crc >> 8))
 
-        data.append(0xDD)
+        data.append(messageId == .smep ? 0xCC : 0xDD)
         return data
     }
 

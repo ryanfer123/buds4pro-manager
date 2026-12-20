@@ -33,6 +33,21 @@ enum PreviewRenderer {
                         .frame(width: 220, height: 160).padding(20).modifier(PanelChrome()),
                            name: "lift-\(phase)-\(suffix)", appearance: appearance, into: directory)
                 }
+                render(MenuPopoverView(bluetooth: bluetooth, openDetail: {}, equalizerHovered: true),
+                       name: "eq-hover-\(suffix)", appearance: appearance, into: directory)
+                render(EqualizerView(bluetooth: bluetooth, onBack: {}, hoveredBand: 1).modifier(PanelChrome()),
+                       name: "band-hover-\(suffix)", appearance: appearance, into: directory)
+                let custom = BluetoothManager()
+                custom.enterDemoMode()
+                custom.status.equalizerPreset = .custom
+                custom.status.customEqualizerBands = [-10, -5, 0, 2, 3, 4, 7, 8, 10]
+                render(EqualizerView(bluetooth: custom, onBack: {}, hoveredBand: 8).modifier(PanelChrome()),
+                       name: "custom-hover-\(suffix)", appearance: appearance, into: directory)
+                let dual = BluetoothManager()
+                dual.enterDemoMode()
+                dual.multipoint.previewConfirmed()
+                render(MultipointView(bluetooth: dual) {}.modifier(PanelChrome()),
+                       name: "dual-setup-\(suffix)", appearance: appearance, into: directory)
                 let standard = BluetoothManager()
                 standard.enterDemoMode(model: .buds4)
                 render(MenuPopoverView(bluetooth: standard) {},
@@ -81,6 +96,7 @@ enum PreviewRenderer {
             render(ConnectToastView(bluetooth: bluetooth) {},
                    name: "connect-card-\(suffix)", appearance: appearance, into: directory)
             let pages: [(String, AnyView)] = [
+                ("multipoint", AnyView(MultipointView(bluetooth: bluetooth) {})),
                 ("motion", AnyView(MotionView(bluetooth: bluetooth) {})),
                 ("sound-anc", AnyView(SoundAncView(bluetooth: bluetooth) {})),
                 ("earbud-controls", AnyView(EarbudControlsView(bluetooth: bluetooth) {})),

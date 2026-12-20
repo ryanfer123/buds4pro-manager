@@ -1,6 +1,8 @@
 import Foundation
 
 enum MessageId: UInt8, Sendable {
+    case smep = 1
+    case multipointInfo = 118
     case acknowledgement = 66
     case gameMode = 135
     case spatialSettings = 124

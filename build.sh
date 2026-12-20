@@ -31,6 +31,9 @@ swiftc -parse-as-library \
   Sources/Models/EqualizerPreset.swift \
   Sources/Models/TouchControls.swift \
   Sources/Diagnostics/DiagnosticsLog.swift \
+  Sources/Bluetooth/MultipointProtocol.swift \
+  Sources/Bluetooth/MultipointSession.swift \
+  Sources/Views/MultipointView.swift \
   Sources/Bluetooth/AudioRoute.swift \
   Sources/Bluetooth/CRC16.swift \
   Sources/Bluetooth/MessageId.swift \

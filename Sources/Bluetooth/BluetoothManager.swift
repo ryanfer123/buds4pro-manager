@@ -14,6 +14,19 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     /// The user's custom Bluetooth name for the device (e.g. "Vedat's Buds4 Pro").
     var connectedName: String?
     var status = BudsStatus()
+    let multipoint = MultipointSession()
+
+    func configureMultipoint(_ enabled: Bool) {
+        guard connectedModel == .buds4Pro, canControl else { return }
+        if enabled { multipoint.stop() }
+        multipoint.setEnabled(enabled)
+        multipoint.refresh(using: self, device: connectedDevice)
+    }
+
+    func requestMultipointReport() {
+        guard canControl, connectedModel == .buds4Pro, multipoint.enabled else { return }
+        sendMessage(SppMessage(messageId: .multipointInfo), reportFailure: false)
+    }
     var artworkID: Int {
         if status.settings.hasStatus { return status.settings.modelID }
         if let last = LastBuds.read(), connectedModel == nil || BudsModel.fromDeviceID(last) == connectedModel {
@@ -651,7 +664,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
 
     @discardableResult
     func sendMessage(_ message: SppMessage, reportFailure: Bool = true) -> Bool {
-        guard let channel = rfcommChannel else { return false }
+        guard message.messageId != .smep, let channel = rfcommChannel else { return false }
         switch message.messageId {
         case .resp, .managerInfo, .debugGetAllData, .customEqualizeRecv, .extendedStatusUpdated: break
         default:
@@ -779,6 +792,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     func endSession() {
+        multipoint.stop()
         batteryRefreshTask?.cancel()
         batteryRefreshTask = nil
         batteryRefresh = BatteryRefreshSchedule()
@@ -906,7 +920,9 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         case .setAncWithOneEarbud: status.ncWithOneEarbud = on
         case .setSidetone: status.sidetone = on
         case .setCallPathControl: status.ambientDuringCalls = value == 0
-        case .setSeamlessConnection: status.seamlessConnectionEnabled = value == 0
+        case .setSeamlessConnection where value <= 1:
+            status.seamlessConnectionEnabled = value == 0
+            multipoint.refresh(using: self, device: connectedDevice)
         case .equalizer:
             if let preset = EqualizerPreset(rawValue: value == 7 ? 6 : Int(value)) {
                 status.equalizerPreset = preset
@@ -954,12 +970,11 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         status.ambientDuringCalls = enabled
     }
 
-    /// Toggles Samsung Seamless Connection (Bluetooth multipoint between two
-    /// host devices). The wire value is inverted: 0 = enabled, 1 = disabled.
+    /// Seamless connection is separate from the Mac Auto Switch version.
     func setSeamlessConnection(_ enabled: Bool) {
-        sendMessage(SppMessage(
-            messageId: .setSeamlessConnection, payload: Data([enabled ? 0 : 1])))
-        status.seamlessConnectionEnabled = enabled
+        if sendMessage(SppMessage(messageId: .setSeamlessConnection, payload: Data([enabled ? 0 : 1]))) {
+            requestStatusUpdate(reportFailure: false)
+        }
     }
 
     func setEqualizer(_ preset: EqualizerPreset) {
@@ -1242,6 +1257,8 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
             fflush(stdout)
         }
         switch message.messageId {
+        case .multipointInfo:
+            multipoint.update(message.payload)
         case .orientation:
             guard motionActive, let pose = BudPose(message.payload) else { return }
             lastSample = Date()
@@ -1257,7 +1274,9 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
             applyReply(message.messageId, message.payload)
         case .acknowledgement:
             guard let first = message.payload.first, let id = MessageId(rawValue: first) else { return }
-            applyReply(id, Data(message.payload.dropFirst()))
+            let reply = Data(message.payload.dropFirst())
+            if id == .multipointInfo { multipoint.update(reply) }
+            else { applyReply(id, reply) }
         case .extendedStatusUpdated:
             parseExtendedStatusUpdate(message.payload)
             let ack = SppMessage(messageId: .resp, payload: Data([message.messageId.rawValue, 0]))
@@ -1427,6 +1446,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         guard let settings = Buds4Settings(p), settings.model == connectedModel else {
             status.settings = Buds4Settings()
             experimentalControls = false
+            multipoint.stop()
             feedback = "Unrecognized Buds status. Controls unavailable."
             return
         }

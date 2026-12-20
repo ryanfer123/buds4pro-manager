@@ -4,6 +4,7 @@ import SwiftUI
 struct MenuPopoverView: View {
     @Bindable var bluetooth: BluetoothManager
     let openDetail: () -> Void
+    @State var equalizerHovered = false
     @State private var showOuter = false
     @State private var page: Page?
     @State private var showsShortcutsSetup = false
@@ -293,26 +294,28 @@ struct MenuPopoverView: View {
     }
 
     private var sound: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 0) {
             if bluetooth.connectedModel?.supportsDetectConversations == true {
                 GlassToggleRow(title: "Voice detect", icon: "mic.fill", isOn: status.detectConversations) {
                     bluetooth.setDetectConversations($0)
                 }.help("Switch to ambient sound when you speak")
-                Divider().padding(.horizontal, 10)
+                Divider().padding(.horizontal, 10).padding(.vertical, 5)
             }
-            HStack {
+            HStack(spacing: 8) {
                 Button { page = .equalizer } label: {
                     HStack(spacing: 10) {
-                        Label("Equalizer", systemImage: "waveform")
+                        Image(systemName: "waveform").frame(width: 16).accessibilityHidden(true)
+                        Text("Equalizer")
                         if let curve = status.curve {
                             EQLine(bands: curve).stroke(tint, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
                                 .frame(width: 62, height: 27)
                                 .accessibilityHidden(true)
                         }
                         Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.secondary)
-                    }.padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
+                    }.frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
                      .contentShape(Rectangle())
-                }.buttonStyle(GlassRowButtonStyle()).help("Open nine-band equalizer")
+                }.buttonStyle(.plain).help("Open nine-band equalizer")
+                Divider().frame(height: 16)
                 Menu {
                     ForEach(EqualizerPreset.allCases) { preset in
                         Button(preset.displayName) { bluetooth.setEqualizer(preset) }
@@ -321,9 +324,15 @@ struct MenuPopoverView: View {
                 .accessibilityLabel("Equalizer preset")
                 .accessibilityValue(Text(verbatim: status.equalizerPreset.displayName))
                 .menuStyle(.borderlessButton).fixedSize()
-            }.padding(.horizontal, 10)
-        }.padding(.horizontal, 4).padding(.vertical, 6)
-         .background(surface, in: RoundedRectangle(cornerRadius: 16))
+            }
+            .padding(.horizontal, 10)
+            .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .background(Color.primary.opacity(equalizerHovered ? 0.08 : 0),
+                        in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .onHover { equalizerHovered = $0 }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.1), value: equalizerHovered)
+        }.padding(5)
+         .background(surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var shortcuts: some View {
