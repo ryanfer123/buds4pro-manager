@@ -78,7 +78,7 @@ struct AboutView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Created by Ryan Fernandes").font(.system(size: 13, weight: .semibold))
                 Text("Not affiliated with Samsung.").font(.callout).foregroundStyle(.secondary)
-                if let credits = URL(string: "https://github.com/ryanfer123/buds4pro-manager#credits-and-license") {
+                if let credits = URL(string: "https://github.com/ryanfer123/samsungbuds-manager#credits-and-license") {
                     Link("Open source credits and license", destination: credits).font(.caption)
                 }
             }

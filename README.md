@@ -31,7 +31,7 @@ The connection screen shows the last pair MyBuds recognized. It remembers only t
 
 ## Download MyBuds
 
-[MyBuds website](https://mybuds-mac.vercel.app/) · [Download the 1.3.1 DMG](https://github.com/ryanfer123/buds4pro-manager/releases/download/v1.3.1/MyBuds-1.3.1-macOS-arm64.dmg) · [Release notes and SHA-256](https://github.com/ryanfer123/buds4pro-manager/releases/tag/v1.3.1)
+[MyBuds website](https://mybuds-mac.vercel.app/) · [Download the 1.3.1 DMG](https://github.com/ryanfer123/samsungbuds-manager/releases/download/v1.3.1/MyBuds-1.3.1-macOS-arm64.dmg) · [Release notes and SHA-256](https://github.com/ryanfer123/samsungbuds-manager/releases/tag/v1.3.1)
 
 For Apple silicon and macOS 14 or later. Quit any running copy, open the disk image and drag MyBuds into Applications. Eject the disk image, then open MyBuds from Applications. The app is ad-hoc signed and has no Apple notarization. macOS may block it on first launch. You can also build it locally below.
 
@@ -40,8 +40,8 @@ For Apple silicon and macOS 14 or later. Quit any running copy, open the disk im
 Use Apple silicon, macOS 14 or later and Xcode 26 or newer with the macOS SDK selected. Liquid Glass controls use the native APIs on macOS 26 and later. Older supported versions use standard material.
 
 ```sh
-git clone https://github.com/ryanfer123/buds4pro-manager.git
-cd buds4pro-manager
+git clone https://github.com/ryanfer123/samsungbuds-manager.git
+cd samsungbuds-manager
 bash test.sh
 bash Tools/samsung-artwork.sh  # optional product photos
 bash build.sh
@@ -148,7 +148,7 @@ Device testing focused on SM-R640 firmware R640XXU0AZD2. The Mac uses the paired
 | Easier installation | Work toward Developer ID signing and notarization. Verify the signed background watcher separately; the macOS 26 Shortcuts setup remains available. |
 | Better hardware coverage | Maintain a model and firmware compatibility table and record which features were tested on real devices. |
 
-Want to help test? [Open a GitHub issue](https://github.com/ryanfer123/buds4pro-manager/issues/new) with your exact Buds model, firmware, and macOS version. Leave out serial numbers and Bluetooth addresses.
+Want to help test? [Open a GitHub issue](https://github.com/ryanfer123/samsungbuds-manager/issues/new) with your exact Buds model, firmware, and macOS version. Leave out serial numbers and Bluetooth addresses.
 
 ## Development and privacy
 

@@ -13,7 +13,7 @@ const version = (await readFile(new URL('../Sources/Resources/Info.plist', impor
   .match(/CFBundleShortVersionString<\/key>\s*<string>([\d.]+)</)[1];
 const file = 'MyBuds-' + version + '-macOS-arm64.dmg';
 assert.equal(basename(path), file);
-const url = 'https://github.com/ryanfer123/buds4pro-manager/releases/download/v' + version + '/' + file;
+const url = 'https://github.com/ryanfer123/samsungbuds-manager/releases/download/v' + version + '/' + file;
 const links = Array.from(html.matchAll(/class="primary" href="([^"]+)"/g), match => match[1]);
 assert.deepEqual(links, [url, url]);
 assert(html.includes('href="' + url + '.sha256"'));
