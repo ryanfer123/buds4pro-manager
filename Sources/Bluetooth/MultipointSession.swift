@@ -170,7 +170,7 @@ final class MultipointSession: NSObject, IOBluetoothRFCOMMChannelDelegate {
 
     nonisolated func rfcommChannelData(_ source: IOBluetoothRFCOMMChannel!,
                                       data pointer: UnsafeMutableRawPointer!, length count: Int) {
-        guard count > 0, let pointer else { return }
+        guard count > 0, count <= Int(UInt16.max), let pointer else { return }
         let bytes = Data(bytes: pointer, count: count)
         Task { @MainActor in
             guard let source, source === self.channel, self.advertised,

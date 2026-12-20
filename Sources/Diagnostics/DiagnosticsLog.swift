@@ -1,16 +1,10 @@
 import Foundation
-import os
 
 /// In-memory ring buffer of timestamped diagnostic lines, exported by the About
 /// page's "Copy diagnostics" button.
 ///
-/// The app writes no log files, which makes connection failures on hardware we
-/// can't reproduce impossible to diagnose from a bug report. Everything the
-/// connection path learns (SDP records, chosen RFCOMM channel, attempt timings)
-/// lands here so a reporter can paste it into an issue.
-///
-/// Thread-safe: the connection path logs from a detached resolve thread as well
-/// as the main actor.
+/// Keep event strings free of user-controlled names, paths, and raw device data.
+/// Threads on the connection path and main actor share this bounded log.
 final class DiagnosticsLog: @unchecked Sendable {
     static let shared = DiagnosticsLog()
 
@@ -22,11 +16,6 @@ final class DiagnosticsLog: @unchecked Sendable {
     private var lines: [String] = []
     private let started = Date()
 
-    /// Mirrored to the unified log so the trail survives a crash and can be read
-    /// with `log show --predicate 'subsystem == "local.ryanfernandes.budspanel"'` when a
-    /// reporter can't reach the About page.
-    private let logger = Logger(subsystem: "local.ryanfernandes.budspanel", category: "connection")
-
     private let formatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateFormat = "HH:mm:ss.SSS"
@@ -35,10 +24,7 @@ final class DiagnosticsLog: @unchecked Sendable {
     }()
 
     func log(_ message: @autoclosure () -> String) {
-        let text = message()
-        // `.notice` (the default level) is persisted to disk; `.info` only
-        // lives in a memory buffer, which made `log show` come back empty for
-        // every report that couldn't reach the About page.
+        let text = String(message().prefix(240))
         if CommandLine.arguments.contains("--probe") {
             print(text)
             fflush(stdout)
@@ -54,7 +40,9 @@ final class DiagnosticsLog: @unchecked Sendable {
 
     /// The full report: an environment header plus the buffered lines, ready to
     /// paste into a GitHub issue.
-    func export(deviceSummary: String) -> String {
+    func export(model: BudsModel?, firmware: String, connected: Bool) -> String {
+        let validBuild = firmware.utf8.count == 12 &&
+            firmware.range(of: "^R(540|640)[A-Z0-9]{8}$", options: .regularExpression) != nil
         lock.lock()
         let body = lines.joined(separator: "\n")
         lock.unlock()
@@ -67,7 +55,9 @@ final class DiagnosticsLog: @unchecked Sendable {
             MyBuds \(version) (\(build))
             macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)
             Uptime \(Int(Date().timeIntervalSince(started)))s
-            \(deviceSummary)
+            Model: \(model?.rawValue ?? "—")
+            Firmware: \(validBuild ? firmware : "—")
+            Connected: \(connected)
 
             \(body)
             """

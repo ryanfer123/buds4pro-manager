@@ -30,7 +30,7 @@ enum LaunchAtLogin {
             }
         } catch {
             DiagnosticsLog.shared.log(
-                "launch at login: \(enabled ? "register" : "unregister") failed: \(error)")
+                "launch at login: \(enabled ? "register" : "unregister") failed (code \((error as NSError).code))")
         }
     }
 
@@ -54,8 +54,7 @@ enum LaunchAtLogin {
             }
         }
         DiagnosticsLog.shared.log(
-            "launch at login: status \(status.rawValue), preference \(wanted.map(String.init) ?? "unset"), "
-            + "path \(Bundle.main.bundlePath)")
+            "launch at login: status \(status.rawValue), preference \(wanted.map(String.init) ?? "unset")")
         guard wanted == true, status != .enabled, status != .requiresApproval else { return }
         set(true)
     }

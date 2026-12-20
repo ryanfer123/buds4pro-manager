@@ -82,8 +82,6 @@ final class BudsStatus: @unchecked Sendable {
 
     // About / Diagnostics.
     var softwareVersion: String = ""
-    var serialLeft: String = ""
-    var serialRight: String = ""
     var fitLeft: FitResult = .unknown
     var fitRight: FitResult = .unknown
 

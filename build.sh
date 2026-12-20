@@ -100,10 +100,10 @@ identity="${CODE_SIGN_IDENTITY:--}"
 if [[ "$identity" == "-" ]]; then
   echo "Local ad-hoc signing. A changed build may require Bluetooth consent again."
 fi
-codesign --force --sign "$identity" --identifier local.ryanfernandes.budspanel.watcher \
+codesign --force --options runtime --sign "$identity" --identifier local.ryanfernandes.budspanel.watcher \
   "$APP_BUNDLE/Contents/MacOS/MyBudsWatcher"
-codesign --force --sign "$identity" --identifier local.ryanfernandes.budspanel "$APP_BUNDLE"
-codesign --verify --strict --verbose "$APP_BUNDLE"
+codesign --force --options runtime --sign "$identity" --identifier local.ryanfernandes.budspanel "$APP_BUNDLE"
+codesign --verify --deep --strict --verbose "$APP_BUNDLE"
 if [[ -e "$APP_NAME.app" ]]; then
   mv "$APP_NAME.app" "$STAGING/previous.app"
 fi

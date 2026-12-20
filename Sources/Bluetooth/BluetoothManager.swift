@@ -77,7 +77,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     private var rfcommChannel: IOBluetoothRFCOMMChannel?
     @ObservationIgnored private var batteryRefreshTask: Task<Void, Never>?
     @ObservationIgnored private var batteryRefresh = BatteryRefreshSchedule()
-    private var receiveBuffer = Data()
+    private var receiveStream = SppStream()
     /// True from the moment a connection attempt starts until it succeeds or
     /// fails. Guards against overlapping attempts (auto-connect racing the
     /// wizard) that would otherwise reset the timeout and clobber `silentConnect`.
@@ -278,9 +278,9 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
             if !silent { silentConnect = false }
             return
         }
-        guard model.isSupported else { return }
+        guard model.isSupported, device.device.isPaired() else { return }
         experimentalControls = false
-        receiveBuffer.removeAll()
+        receiveStream = SppStream()
         feedback = nil
         status = BudsStatus()
         loadCustomEqualizer()
@@ -300,7 +300,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         connectDeadline = Date().addingTimeInterval(connectBudget)
         connectGeneration &+= 1
         DiagnosticsLog.shared.log(
-            "connect: \(device.name) as \(model.rawValue), silent=\(silent)")
+            "connect: \(model.rawValue), silent=\(silent)")
         attemptConnection(device: device, model: model)
     }
 
@@ -443,7 +443,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
             }
         }
         DiagnosticsLog.shared.log(
-            "no SPP record for \(uuidStrings.count) known UUIDs; device advertises: \(serviceRecordSummary(of: target))")
+            "no SPP record for \(uuidStrings.count) known UUIDs")
         return (nil, linkUp)
     }
 
@@ -471,21 +471,6 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         var channelId: BluetoothRFCOMMChannelID = 0
         guard record.getRFCOMMChannelID(&channelId) == kIOReturnSuccess else { return nil }
         return channelId
-    }
-
-    /// Human-readable dump of the device's SDP records, logged when no known SPP
-    /// UUID matches. This is the one piece of evidence that makes an otherwise
-    /// unreproducible "can't connect" report actionable.
-    private nonisolated func serviceRecordSummary(of target: IOBluetoothDevice) -> String {
-        guard let records = target.services as? [IOBluetoothSDPServiceRecord], !records.isEmpty else {
-            return "none"
-        }
-        return records.map { record in
-            let name = record.getServiceName() ?? "unnamed"
-            var channel: BluetoothRFCOMMChannelID = 0
-            guard record.getRFCOMMChannelID(&channel) == kIOReturnSuccess else { return name }
-            return "\(name) (rfcomm \(channel))"
-        }.joined(separator: ", ")
     }
 
     func disconnect() {
@@ -595,8 +580,6 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         demo.noiseControlMode = .anc
         demo.ancLevel = 4
         demo.equalizerPreset = .bassBoost
-        demo.serialLeft = "R3AR20ABCDE"
-        demo.serialRight = "R3AR20FGHIJ"
         demo.seamlessConnectionEnabled = true
         status = demo
         isConnected = true
@@ -1119,6 +1102,11 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         channelId: BluetoothRFCOMMChannelID,
         generation: Int
     ) {
+        guard device.device.isPaired() else {
+            failConnect("Pair your Buds in Bluetooth settings first.")
+            return
+        }
+        receiveStream = SppStream()
         var channel: IOBluetoothRFCOMMChannel?
         // Async open on the main thread so the channel's data/open callbacks
         // bind to the main run loop. The init status is unreliable on macOS, so
@@ -1166,7 +1154,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         // once one actually succeeds.
         connectionError = nil
         DiagnosticsLog.shared.log(
-            "connected to \(connectedName ?? "?") as \(connectedModel?.rawValue ?? "?"), channel mtu \(channelMtu)")
+            "connected to \(connectedModel?.rawValue ?? "?"), channel mtu \(channelMtu)")
         stopScanning()
         sendInitialHandshake()
         // Read the software version at connect for diagnostics.
@@ -1208,52 +1196,15 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     private func handleReceivedData(_ data: Data) {
-        receiveBuffer.append(data)
-
-        while let message = extractMessage() {
+        for message in receiveStream.receive(data) {
             handleMessage(message)
         }
-    }
-
-    private func extractMessage() -> SppMessage? {
-        guard receiveBuffer.count >= 5 else { return nil }
-        let base = receiveBuffer.startIndex
-        let preamble = receiveBuffer[base]
-
-        // The frame length must come from the header's size field, NOT from
-        // searching for the postamble byte — payload bytes (serials, versions)
-        // can equal the postamble (0xDD/0xEE/0xCC) and would truncate the frame.
-        let size: Int
-        switch preamble {
-        case 0xFE:                       // legacy: payload size at byte[2]
-            size = Int(receiveBuffer[base + 2])
-        case 0xFD, 0xFC:                 // standard / smep: 10-bit size in header
-            let header = Int(receiveBuffer[base + 1]) | (Int(receiveBuffer[base + 2]) << 8)
-            size = header & 0x3FF
-        default:
-            receiveBuffer.removeFirst()
-            return extractMessage()
-        }
-
-        // Frame = preamble(1) + header(2) + size(msgId+payload+crc) + postamble(1).
-        let frameLength = size + 4
-        guard frameLength >= 5, receiveBuffer.count >= frameLength else { return nil }
-
-        let frame = Data(receiveBuffer[base..<(base + frameLength)])
-        let message = SppMessage.decode(frame)
-        receiveBuffer = Data(receiveBuffer[(base + frameLength)...])
-        if message == nil {
-            return extractMessage()
-        }
-        return message
     }
 
     private func handleMessage(_ message: SppMessage) {
         guard !message.isFragment else { return }
         if CommandLine.arguments.contains("--probe") {
-            let p = message.payload
-            let visible = [0x60, 0x61, 0x69, 0x42, 0x77].contains(Int(message.messageId.rawValue))
-            print("RX", message.messageId, p.count, visible ? Array(p) : [])
+            print("RX", message.messageId, message.payload.count)
             fflush(stdout)
         }
         switch message.messageId {
@@ -1294,8 +1245,6 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         case .debugGetAllData:
             parseGetAllData(message.payload)
             if CommandLine.arguments.contains("--probe") { print("Build",status.softwareVersion); fflush(stdout) }
-        case .debugSerialNumber:
-            parseSerialNumber(message.payload)
         case .checkFitResult:
             parseFitResult(message.payload)
         case .customEqualizeRecv:
@@ -1314,10 +1263,9 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     private func parseGetAllData(_ payload: Data) {
         if let version = Self.firmwareBuildName(in: payload) {
             status.softwareVersion = version
-            DiagnosticsLog.shared.log("software version: \(version)")
+            DiagnosticsLog.shared.log("software version received")
         } else {
-            let hex = payload.prefix(48).map { String(format: "%02x", $0) }.joined()
-            DiagnosticsLog.shared.log("software version: not found in \(payload.count)-byte payload \(hex)")
+            DiagnosticsLog.shared.log("software version: not found in \(payload.count)-byte payload")
         }
     }
 
@@ -1330,18 +1278,6 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         guard let range = text.range(of: "[A-Z][0-9]{3}[A-Z0-9]{8}", options: .regularExpression)
         else { return nil }
         return String(text[range])
-    }
-
-    /// Left/right serial numbers: 11 ASCII bytes each.
-    private func parseSerialNumber(_ payload: Data) {
-        guard payload.count >= 22 else { return }
-        func ascii(_ range: Range<Int>) -> String {
-            let slice = payload[(payload.startIndex + range.lowerBound)..<(payload.startIndex + range.upperBound)]
-            return String(decoding: slice.filter { $0 != 0 }, as: UTF8.self)
-                .trimmingCharacters(in: .whitespaces)
-        }
-        status.serialLeft = ascii(0..<11)
-        status.serialRight = ascii(11..<22)
     }
 
     private func parseFitResult(_ payload: Data) {
@@ -1563,6 +1499,8 @@ extension BluetoothManager: IOBluetoothRFCOMMChannelDelegate {
         data dataPointer: UnsafeMutableRawPointer!,
         length dataLength: Int
     ) {
+        guard let rfcommChannel, let dataPointer, dataLength > 0,
+              dataLength <= Int(UInt16.max) else { return }
         let receivedData = Data(bytes: dataPointer, count: dataLength)
         Task { @MainActor in
             guard self.rfcommChannel === rfcommChannel else { return }

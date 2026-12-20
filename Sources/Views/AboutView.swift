@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "About" / diagnostics page: software version, serial numbers, and the earbud
+/// "About" / diagnostics page: software version and the earbud
 /// fit (seal) test, as titled runs of rows straight on the panel's glass with
 /// a hairline between them. Requests the info on appear.
 struct AboutView: View {
@@ -93,7 +93,7 @@ struct AboutView: View {
     /// are otherwise undiagnosable on hardware we can't reproduce.
     private var diagnosticsSection: some View {
         GlassSection(title: "Diagnostics") {
-            GlassFootnote(text: "Copy the local connection log, including the Bluetooth name and software version.")
+            GlassFootnote(text: "Copies the model, software versions and connection events. Review before sharing.")
             GlassActionButton(
                 title: diagnosticsCopied ? "Copied" : "Copy diagnostics",
                 prominent: false,
@@ -103,13 +103,9 @@ struct AboutView: View {
     }
 
     private func copyDiagnostics() {
-        let summary = """
-            Device: \(bluetooth.connectedName ?? "—") \
-            (\(bluetooth.connectedModel?.rawValue ?? "—"))
-            Firmware: \(status.softwareVersion.isEmpty ? "—" : status.softwareVersion)
-            Connected: \(bluetooth.isConnected)
-            """
-        let report = DiagnosticsLog.shared.export(deviceSummary: summary)
+        let report = DiagnosticsLog.shared.export(model: bluetooth.connectedModel,
+                                                  firmware: status.softwareVersion,
+                                                  connected: bluetooth.isConnected)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(report, forType: .string)
 
@@ -167,7 +163,7 @@ struct AboutView: View {
 
     // MARK: - Building blocks
 
-    /// A label/value row; the value is monospaced so serials line up and can
+    /// A label/value row. The value is monospaced so details can
     /// be selected for a bug report.
     private func infoRow(_ title: LocalizedStringKey, value: String) -> some View {
         GlassRow(title: title) {

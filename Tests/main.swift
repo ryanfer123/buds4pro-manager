@@ -278,3 +278,37 @@ for preset in EqualizerPreset.allCases {
     precondition(preset.advanced(by: 1).advanced(by: -1) == preset)
 }
 print("PASS · EQ next and previous preset navigation wraps in both directions")
+
+do {
+    let sample = SppMessage(messageId: .statusUpdated, payload: Data([0xDD, 0xEE, 0xCC, 0x01]))
+    let packet = sample.encode(legacy: false)
+    let legacy = sample.encode(legacy: true)
+    for i in 0...packet.count {
+        var stream = SppStream()
+        let messages = stream.receive(packet.prefix(i)) + stream.receive(packet.dropFirst(i) + legacy)
+        precondition(messages.count == 2 && messages.allSatisfy { $0.payload == sample.payload })
+        precondition(stream.bufferedCount == 0)
+    }
+    var stream = SppStream()
+    var damaged = packet
+    damaged[4] ^= 1
+    precondition(stream.receive(Data(repeating: 0, count: 32_000)).isEmpty)
+    precondition(stream.receive(Data([0xFD, 0, 0]) + damaged + packet).map(\.messageId) == [.statusUpdated])
+    let maximum = SppMessage(messageId: .statusUpdated, payload: Data(repeating: 1, count: 1020)).encode(legacy: false)
+    precondition(stream.receive(maximum.dropLast()).isEmpty && stream.bufferedCount == 1026)
+    precondition(stream.receive(maximum.suffix(1)).count == 1 && stream.bufferedCount == 0)
+    print("PASS · stream decoding, split frames, invalid lengths, CRC recovery and bounded tail")
+}
+
+do {
+    let log = DiagnosticsLog()
+    let valid = log.export(model: .buds4Pro, firmware: "R640XXU0AZD2", connected: true)
+    precondition(valid.contains("Galaxy Buds4 Pro") && valid.contains("R640XXU0AZD2"))
+    let unknown = log.export(model: nil, firmware: "Personal Buds\n/Users/example/", connected: false)
+    precondition(!unknown.contains("Personal") && !unknown.contains("/Users/"))
+    log.log("old event")
+    for _ in 0..<400 { log.log(String(repeating: "a", count: 260)) }
+    let bounded = log.export(model: nil, firmware: "", connected: false)
+    precondition(!bounded.contains("old event") && !bounded.contains(String(repeating: "a", count: 241)))
+    print("PASS · typed diagnostics, firmware validation and bounded log retention")
+}

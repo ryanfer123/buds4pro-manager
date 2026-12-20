@@ -92,3 +92,37 @@ struct SppMessage: Sendable {
                           isFragment: !legacy && header & 0x2000 != 0)
     }
 }
+
+/// A callback can end inside a frame, or contain multiple frames. Keep only
+/// the incomplete tail. The ten-bit length bounds that tail to 1026 bytes.
+struct SppStream {
+    private var pending = Data()
+    var bufferedCount: Int { pending.count }
+
+    mutating func receive(_ bytes: Data) -> [SppMessage] {
+        pending.append(bytes)
+        var result = [SppMessage]()
+        var index = pending.startIndex
+        while index < pending.endIndex {
+            let marker = pending[index]
+            guard marker == 0xFD || marker == 0xFC || marker == 0xFE else {
+                index += 1
+                continue
+            }
+            guard pending.endIndex - index >= 3 else { break }
+            let low = Int(pending[index + 1])
+            let high = Int(pending[index + 2])
+            let length = marker == 0xFE ? high : low | ((high & 3) << 8)
+            // Even a frame with no payload needs a message ID and a checksum.
+            guard length >= 3 else { index += 1; continue }
+            let end = index + length + 4
+            guard end <= pending.endIndex else { break }
+            if let message = SppMessage.decode(pending[index..<end]) {
+                result.append(message)
+            }
+            index = end
+        }
+        pending = Data(pending[index...])
+        return result
+    }
+}
