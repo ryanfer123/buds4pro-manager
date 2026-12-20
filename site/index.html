@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyBuds for Mac · Galaxy Buds4 and Buds4 Pro</title>
+  <meta name="description" content="Control Galaxy Buds4 Pro from the Mac menu bar. Adjust noise cancellation and EQ, check batteries and switch devices. Free for Apple silicon Macs on macOS 14 or later.">
+  <meta name="theme-color" content="#eff6ff">
+  <meta property="og:title" content="MyBuds for Mac">
+  <meta property="og:description" content="Galaxy Buds controls in your Mac menu bar. Download the free macOS app.">
+  <link rel="icon" type="image/png" href="img/icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body id="top">
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="sound" viewBox="0 0 24 24"><path d="M4 6h8m4 0h4M4 12h3m4 0h9M4 18h10m4 0h2"/><circle cx="14" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></symbol>
+  <symbol id="switch" viewBox="0 0 24 24"><rect x="14.5" y="7" width="7" height="13" rx="1.5"/><path d="M4 15V6a1 1 0 0 1 1-1h7M2 17h9m6 0h2"/></symbol>
+  <symbol id="pinch" viewBox="0 0 24 24"><path d="M8 12V5a1.8 1.8 0 1 1 3.6 0v6-2a1.8 1.8 0 1 1 3.6 0v2a1.8 1.8 0 0 1 3.6 0v3c0 5-2 7-6 7h-1c-2 0-3-.7-4.4-2.4l-4-5a1.8 1.8 0 0 1 2.6-2.4l2 1.5"/></symbol>
+</svg>
+<main>
+<div class="sky">
+<header class="wrap">
+  <a class="brand" href="#top"><img width="43" height="43" src="img/icon.png" alt="">MyBuds</a>
+  <nav aria-label="Main">
+    <a href="#features">Features</a><a href="#install">Install</a>
+    <a class="source" href="https://github.com/ryanfer123/buds4pro-manager">GitHub <svg aria-hidden="true"><use href="#external"/></svg></a>
+  </nav>
+</header>
+<section class="hero wrap" aria-labelledby="intro">
+  <div class="pitch">
+    <a class="release" href="https://github.com/ryanfer123/buds4pro-manager/releases/tag/v1.3.0">MyBuds 1.3.0 <span></span> Release notes <svg aria-hidden="true"><use href="#external"/></svg></a>
+    <h1 id="intro">Galaxy Buds.<br>Meet your Mac.</h1>
+    <p>Check batteries, adjust noise cancellation and tune your sound from the Mac menu bar.</p>
+    <div class="actions">
+      <a class="primary" href="https://github.com/ryanfer123/buds4pro-manager/releases/download/v1.3.0/MyBuds-1.3.0-macOS-arm64.dmg"><svg aria-hidden="true"><use href="#download"/></svg> Download for Mac</a>
+      <a class="help" href="#install">How to install <svg aria-hidden="true"><use href="#chevron"/></svg></a>
+    </div>
+    <div class="requires">Free · DMG · 4.2 MB · Apple silicon · macOS 14+</div>
+    <div class="models">Galaxy Buds4 Pro <span>and</span> <a href="#models">Buds4 preview</a></div>
+  </div>
+  <div class="preview">
+    <div class="panel">
+      <img src="img/panel.webp" width="748" height="1304" alt="MyBuds panel with sample battery levels, five ANC levels and equalizer controls" fetchpriority="high">
+      <img src="img/day.webp" width="748" height="1304" alt="" aria-hidden="true">
+    </div>
+    <div class="appearance" hidden role="group" aria-label="Preview appearance">
+      <button type="button" aria-label="Light preview" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+      <button type="button" aria-label="Dark preview" aria-pressed="true">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 13.5A9 9 0 1 1 10.5 3 7.5 7.5 0 0 0 21 13.5Z"/></svg>
+      </button>
+    </div>
+  </div>
+</section>
+</div>
+<section id="features" class="wrap tour" aria-labelledby="tour-title">
+  <div class="details">
+    <h2 id="tour-title">Inside MyBuds</h2>
+    <details name="tour" open data-image="equalizer">
+      <summary><svg aria-hidden="true"><use href="#sound"/></svg>Nine-band equalizer</summary>
+      <p>Adjust each frequency, pick a preset or save one for a specific Mac app. MyBuds restores your previous preset when you switch away.</p>
+    </details>
+    <details name="tour" data-image="switch">
+      <summary><svg aria-hidden="true"><use href="#switch"/></svg>Mac &amp; Galaxy phone</summary>
+      <p>Keep your Buds4 Pro connected to both devices. Turn on Auto Switch on your Galaxy, then open All Settings → Mac &amp; Galaxy phone. Audio plays from one device at a time.</p>
+    </details>
+    <details name="tour" data-image="controls">
+      <summary><svg aria-hidden="true"><use href="#pinch"/></svg>Earbud controls</summary>
+      <p>Choose what a pinch or a long press does on each earbud, adjust swipe controls and set how playback behaves when you take a bud out.</p>
+    </details>
+  </div>
+  <div class="stage">
+    <img data-shot="equalizer" loading="lazy" width="880" height="1244" src="img/equalizer.webp" alt="Nine frequency bands and app presets">
+    <img data-shot="switch" hidden loading="lazy" width="880" height="776" src="img/switch.webp" alt="Mac and Galaxy phone switching options">
+    <img data-shot="controls" hidden loading="lazy" width="880" height="1244" src="img/controls.webp" alt="Earbud gesture settings">
+  </div>
+</section>
+<section id="install" aria-labelledby="install-title">
+  <div class="wrap install-grid">
+    <div>
+      <h2 id="install-title">Install on Mac</h2>
+      <p>Apple silicon · macOS 14 or later</p>
+      <a class="primary" href="https://github.com/ryanfer123/buds4pro-manager/releases/download/v1.3.0/MyBuds-1.3.0-macOS-arm64.dmg"><svg aria-hidden="true"><use href="#download"/></svg>Download the DMG</a>
+      <a class="checksum" href="https://github.com/ryanfer123/buds4pro-manager/releases/download/v1.3.0/MyBuds-1.3.0-macOS-arm64.dmg.sha256">SHA-256 checksum</a>
+    </div>
+    <div>
+      <ol>
+        <li>Quit any older copy. Open the DMG, drag MyBuds into Applications and eject the disk image.</li>
+        <li>Pair your Buds in System Settings → Bluetooth.</li>
+        <li>Open MyBuds from Applications and allow Bluetooth access. Click the earbuds in your menu bar.</li>
+      </ol>
+      <p class="notice">MyBuds is ad-hoc signed and has no Apple notarization. macOS may block the first launch. You can also <a href="https://github.com/ryanfer123/buds4pro-manager/tree/v1.3.0#build-and-open">build from source</a>.</p>
+      <details id="models">
+        <summary>Which earbuds work?</summary>
+        <p>Galaxy Buds4 Pro (SM-R640) has been tested on hardware. Galaxy Buds4 (SM-R540) starts in battery-only mode with optional experimental controls. Dual-device switching is available on the Pro model.</p>
+      </details>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="wrap">
+  <a class="brand" href="#top"><img width="34" height="34" src="img/icon.png" alt="">MyBuds</a>
+  <p>Independent open-source project by Ryan Fernandes. No Samsung affiliation.<br>Galaxy Buds and product photography belong to Samsung Electronics.</p>
+  <a href="https://github.com/ryanfer123/buds4pro-manager#credits-and-license">Credits</a>
+  <a href="https://github.com/ryanfer123/buds4pro-manager/issues">Support</a>
+</footer>
+</body>
+</html>

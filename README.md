@@ -31,7 +31,7 @@ The connection screen shows the last pair MyBuds recognized. It remembers only t
 
 ## Download MyBuds
 
-[Download the 1.3.0 DMG](https://github.com/ryanfer123/buds4pro-manager/releases/download/v1.3.0/MyBuds-1.3.0-macOS-arm64.dmg) · [Release notes and SHA-256](https://github.com/ryanfer123/buds4pro-manager/releases/tag/v1.3.0)
+[MyBuds website](https://mybuds-mac.vercel.app/) · [Download the 1.3.0 DMG](https://github.com/ryanfer123/buds4pro-manager/releases/download/v1.3.0/MyBuds-1.3.0-macOS-arm64.dmg) · [Release notes and SHA-256](https://github.com/ryanfer123/buds4pro-manager/releases/tag/v1.3.0)
 
 For Apple silicon and macOS 14 or later. Quit any running copy, open the disk image and drag MyBuds into Applications. Eject the disk image, then open MyBuds from Applications. The app is ad-hoc signed and has no Apple notarization. macOS may block it on first launch. You can also build it locally below.
 
