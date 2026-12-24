@@ -67,7 +67,7 @@ struct MenuPopoverView: View {
                             if bluetooth.canControl {
                                 listening
                                 sound
-                                shortcuts
+                                if bluetooth.extraFeatures { shortcuts }
                             } else {
                                 VStack(spacing: 10) {
                                     Text("Experimental controls").font(.headline)
@@ -106,9 +106,7 @@ struct MenuPopoverView: View {
                 HStack(spacing: 5) {
                     Circle().fill(.green).frame(width: 6, height: 6).accessibilityHidden(true)
                     Text("Connected")
-                    if let number = bluetooth.connectedModel?.modelNumber {
-                        Text(verbatim: "·  " + number).monospacedDigit()
-                    }
+                    if status.settings.hasStatus { refreshButton }
                 }
                 .font(.callout.weight(.medium)).foregroundStyle(.secondary)
             }
@@ -140,30 +138,18 @@ struct MenuPopoverView: View {
     }
 
     private var power: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack {
-                Text("Battery").font(.headline).accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 2)
-                refreshButton
-            }
-            HStack(alignment: .top, spacing: 10) {
-                batteryCell("Left", status.batteryLeft, charging: status.isLeftCharging,
-                            state: placement(status.placementLeft))
-                Divider()
-                batteryCell("Right", status.batteryRight, charging: status.isRightCharging,
-                            state: placement(status.placementRight))
-                Divider()
-                batteryCell("Case", status.displayedCaseLevel, charging: status.caseCharging,
-                            state: status.caseLabel, historical: !status.caseLive)
-                    .help(status.caseHint)
-            }.fixedSize(horizontal: false, vertical: true)
-            if !status.caseLive {
-                Text("Open the case with one earbud inside to update.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.horizontal, 13).padding(.vertical, 10)
+        HStack(alignment: .top, spacing: 10) {
+            batteryCell("Left", status.batteryLeft, charging: status.isLeftCharging,
+                        state: placement(status.placementLeft))
+            Divider()
+            batteryCell("Right", status.batteryRight, charging: status.isRightCharging,
+                        state: placement(status.placementRight))
+            Divider()
+            batteryCell("Case", status.displayedCaseLevel, charging: status.caseCharging,
+                        state: status.caseLabel, historical: !status.caseLive)
+                .help(status.caseHint)
+        }.fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 14).padding(.vertical, 13)
         .background(surface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
     }
 
@@ -295,7 +281,7 @@ struct MenuPopoverView: View {
 
     private var sound: some View {
         VStack(spacing: 0) {
-            if bluetooth.connectedModel?.supportsDetectConversations == true {
+            if bluetooth.extraFeatures && bluetooth.connectedModel?.supportsDetectConversations == true {
                 GlassToggleRow(title: "Voice detect", icon: "mic.fill", isOn: status.detectConversations) {
                     bluetooth.setDetectConversations($0)
                 }.help("Switch to ambient sound when you speak")
@@ -363,23 +349,27 @@ struct MenuPopoverView: View {
                         Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
                     }
                     .foregroundStyle(tint)
-                    .padding(.horizontal, 13).frame(height: 34)
+                    .padding(.horizontal, 14).frame(height: 36)
                     .background(Color.accentColor.opacity(scheme == .dark ? 0.19 : 0.11), in: Capsule())
                 }
-                .buttonStyle(GlassRowButtonStyle(radius: 17))
+                .buttonStyle(GlassRowButtonStyle(radius: 18))
                 .disabled(!bluetooth.canControl)
                 .opacity(bluetooth.canControl ? 1 : 0.5)
                 .accessibilityLabel("All Settings")
                 Spacer()
-                Button("Disconnect") { bluetooth.handOffToPhone() }.help("Release audio so your phone can connect")
+                Button { bluetooth.handOffToPhone() } label: {
+                    Label("Disconnect", systemImage: "eject")
+                        .frame(minHeight: 34).contentShape(Rectangle())
+                }.help("Disconnect from this Mac")
                 Divider().frame(height: 14)
+                Button("Quit") { NSApplication.shared.terminate(nil) }
             } else {
                 Button { showsShortcutsSetup = true } label: {
                     Label("Open on connection…", systemImage: "bolt")
                 }
                 Spacer()
+                Button("Quit") { NSApplication.shared.terminate(nil) }
             }
-            Button("Quit") { NSApplication.shared.terminate(nil) }
         }.buttonStyle(.plain).font(.callout).foregroundStyle(.secondary).padding(.horizontal, 5)
     }
     // MARK: - Other states

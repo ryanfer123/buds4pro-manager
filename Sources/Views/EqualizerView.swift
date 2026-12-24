@@ -64,10 +64,14 @@ struct EqualizerView: View {
                 GlassToggleRow(title: "Adaptive EQ", icon: "waveform.path", isOn: status.settings.adaptiveEQ) {
                     bluetooth.setOption(.adaptiveEQ, $0)
                 }
-                GlassRow(title: "Adapt sound", icon: "ear") { Text(status.settings.adaptSound ? "On" : "Off").foregroundStyle(.secondary) }
+                if bluetooth.extraFeatures {
+                    GlassRow(title: "Adapt sound", icon: "ear") { Text(status.settings.adaptSound ? "On" : "Off").foregroundStyle(.secondary) }
+                }
             }
-            GlassDivider()
-            perApp
+            if bluetooth.extraFeatures {
+                GlassDivider()
+                perApp
+            }
         }
     }
 

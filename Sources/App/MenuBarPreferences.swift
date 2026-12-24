@@ -38,3 +38,16 @@ enum MenuBarPreferences {
         set { UserDefaults.standard.set(newValue, forKey: hidesKey) }
     }
 }
+
+/// Independent of Buds4's per-connection hardware opt-in.
+enum ExtraFeatures {
+    private static let key = "showExtraFeatures"
+
+    static func enabled(in defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: key)
+    }
+
+    static func save(_ enabled: Bool, in defaults: UserDefaults = .standard) {
+        defaults.set(enabled, forKey: key)
+    }
+}

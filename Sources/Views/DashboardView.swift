@@ -4,6 +4,7 @@ import SwiftUI
 struct DashboardView: View {
     @Bindable var bluetooth: BluetoothManager
     @State private var showMultipoint = false
+    @State private var showPreferences = false
     @State private var showMotion = false
     @State private var showSoundAnc = false
     @State private var showEarbudControls = false
@@ -25,9 +26,17 @@ struct DashboardView: View {
     var body: some View {
         if showsShortcutsSetup {
             ShortcutsSetupView { showsShortcutsSetup = false }
+        } else if showPreferences {
+            DetailPage(title: "Mac preferences", onBack: { showPreferences = false }) {
+                VStack(spacing: 4) { appRows }.padding(6).groupedSettings()
+            }
+            .onAppear { connectionLaunch = ConnectionAutoLaunch.status }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                connectionLaunch = ConnectionAutoLaunch.status
+            }
         } else if showMultipoint && bluetooth.connectedModel == .buds4Pro {
             MultipointView(bluetooth: bluetooth) { showMultipoint = false }
-        } else if showMotion {
+        } else if showMotion && bluetooth.extraFeatures {
             MotionView(bluetooth: bluetooth) { showMotion = false }
         } else if showSoundAnc {
             SoundAncView(bluetooth: bluetooth) { showSoundAnc = false }
@@ -45,7 +54,20 @@ struct DashboardView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         settingsGroup("Earbuds") { pageRows }
-                        settingsGroup("MyBuds") { appRows }
+                        settingsGroup("MyBuds") {
+                            pageRow("Mac preferences", icon: "menubar.rectangle", color: .blue) { showPreferences = true }
+                            pageRow("About", icon: "info", color: .gray, value: bluetooth.connectedModel?.modelNumber) { showAbout = true }
+                            Divider().padding(.horizontal, 10).padding(.vertical, 3)
+                            row("Extra features", subtitle: extraSummary, icon: "switch.2", color: .indigo) {
+                                Toggle("Extra features", isOn: Binding(
+                                    get: { bluetooth.extraFeatures },
+                                    set: { bluetooth.setExtraFeatures($0) }
+                                ))
+                                .labelsHidden().toggleStyle(PanelSwitch()).controlSize(.small)
+                                .accessibilityLabel("Extra features")
+                                .accessibilityHint(Text(extraSummary))
+                            }.padding(.vertical, 4)
+                        }
                     }
                     .padding(.horizontal, 5).padding(.vertical, 4)
                 }
@@ -57,11 +79,14 @@ struct DashboardView: View {
             .padding(.horizontal, 13)
             .frame(width: DetailLayout.width)
             .modifier(PageEntrance(fromRight: false))
-            .onAppear { connectionLaunch = ConnectionAutoLaunch.status }
-            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-                connectionLaunch = ConnectionAutoLaunch.status
-            }
         }
+    }
+
+    private var extraSummary: LocalizedStringKey {
+        if !bluetooth.extraFeatures && !bluetooth.appPresets.isEmpty {
+            return "App presets paused · Motion and advanced controls hidden"
+        }
+        return "Motion, gaming, app presets and advanced controls"
     }
 
     // MARK: - Header
@@ -93,7 +118,7 @@ struct DashboardView: View {
             Text(title).font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.secondary).padding(.leading, 13)
                 .accessibilityAddTraits(.isHeader)
-            VStack(spacing: 1) { rows() }.padding(5).groupedSettings()
+            VStack(spacing: 3) { rows() }.padding(5).groupedSettings()
         }
     }
 
@@ -102,14 +127,15 @@ struct DashboardView: View {
         pageRow("Sound & ANC", icon: "ear.badge.waveform", color: .blue, value: status.noiseControlMode.shortName) { showSoundAnc = true }
         pageRow("Equalizer", icon: "slider.vertical.3", color: .indigo, value: status.equalizerPreset.displayName, curve: status.curve) { showEqualizer = true }
         pageRow("Earbud controls", icon: "hand.tap.fill", color: .blue) { showEarbudControls = true }
-        pageRow("Motion & gaming", icon: "person.wave.2.fill", color: .indigo) { showMotion = true }
+        if bluetooth.extraFeatures {
+            pageRow("Motion & gaming", icon: "person.wave.2.fill", color: .indigo) { showMotion = true }
+        }
         if bluetooth.connectedModel == .buds4Pro {
             pageRow("Mac & Galaxy phone", icon: "laptopcomputer.and.iphone", color: .teal,
                     value: bluetooth.multipoint.settingsSummary) { showMultipoint = true }
         }
         pageRow("Find earbuds", icon: "location.viewfinder", color: .green) { showFindMyEarbuds = true }
-        pageRow("About", icon: "info", color: .gray, value: bluetooth.connectedModel?.modelNumber) { showAbout = true }
-        disconnect
+
     }
 
     // MARK: - App
@@ -203,19 +229,6 @@ struct DashboardView: View {
         }
     }
 
-    private var disconnect: some View {
-        Button { bluetooth.disconnect() } label: {
-            HStack(spacing: 10) {
-                glyph("eject.fill", color: .gray)
-                Text("Disconnect").font(.system(size: 13))
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 10)
-            .frame(height: 34)
-        }
-        .buttonStyle(GlassRowButtonStyle())
-    }
-
     // MARK: - Building blocks
 
     private func row<Trailing: View>(
@@ -229,13 +242,14 @@ struct DashboardView: View {
                 Text(title).font(.system(size: 13))
                 if let subtitle {
                     Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 8)
             trailing()
         }
         .padding(.horizontal, 10)
-        .frame(minHeight: 34)
+        .frame(minHeight: 37)
     }
 
     private func pageRow(

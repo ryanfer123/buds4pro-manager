@@ -312,3 +312,23 @@ do {
     precondition(!bounded.contains("old event") && !bounded.contains(String(repeating: "a", count: 241)))
     print("PASS · typed diagnostics, firmware validation and bounded log retention")
 }
+
+do {
+    let domain = "MyBudsTests.\(UUID().uuidString)"
+    let settings = UserDefaults(suiteName: domain)!
+    defer { settings.removePersistentDomain(forName: domain) }
+    let rules = ["com.example.player": EqualizerPreset.dynamic.rawValue]
+    settings.set(rules, forKey: "focusEQ.v1")
+    settings.set(true, forKey: "buds4Pro.dualLink")
+    precondition(!ExtraFeatures.enabled(in: settings))
+    ExtraFeatures.save(true, in: settings)
+    precondition(ExtraFeatures.enabled(in: UserDefaults(suiteName: domain)!))
+    var eq = FocusEQ()
+    precondition(eq.change(to: "com.example.player", rules: rules, current: .soft) == .dynamic)
+    ExtraFeatures.save(false, in: settings)
+    precondition(!ExtraFeatures.enabled(in: settings))
+    precondition(eq.change(to: nil, rules: rules, current: .dynamic) == .soft)
+    precondition(settings.dictionary(forKey: "focusEQ.v1") as? [String: Int] == rules)
+    precondition(settings.bool(forKey: "buds4Pro.dualLink"))
+    print("PASS · extras default off, persist across reads and preserve app presets and phone preference")
+}

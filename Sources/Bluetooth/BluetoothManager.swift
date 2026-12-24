@@ -15,6 +15,18 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     var connectedName: String?
     var status = BudsStatus()
     let multipoint = MultipointSession()
+    private(set) var extraFeatures = ExtraFeatures.enabled()
+
+    func setExtraFeatures(_ enabled: Bool) {
+        guard extraFeatures != enabled else { return }
+        extraFeatures = enabled
+        ExtraFeatures.save(enabled)
+        if enabled {
+            refreshFocus()
+        } else {
+            endExtraSession()
+        }
+    }
 
     func configureMultipoint(_ enabled: Bool) {
         guard connectedModel == .buds4Pro, canControl else { return }
@@ -558,7 +570,11 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     /// local status as usual; with no channel open nothing is sent. Auto-
     /// connect stays out of the way because `isConnected` is true, and
     /// `disconnect()` leaves demo mode like any other disconnect.
-    func enterDemoMode(model: BudsModel = .buds4Pro) {
+    func enterDemoMode(model: BudsModel = .buds4Pro, extras: Bool = false) {
+        if CommandLine.arguments.contains("--preview") {
+            extraFeatures = extras
+            appPresets = [:]
+        }
         DiagnosticsLog.shared.log("demo mode: stand-in device")
         cancelAttemptTimeout()
         isConnecting = false
@@ -709,12 +725,14 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     func requestGame(_ on: Bool) {
+        guard !on || extraFeatures else { return }
         if sendMessage(SppMessage(messageId: .gameMode, payload: Data([on ? 17 : 1, 0]))) {
             gaming = on
         }
     }
 
     func requestGestures(_ on: Bool) {
+        guard !on || extraFeatures else { return }
         if sendMessage(SppMessage(messageId: .headGesture, payload: Data([on ? 7 : 2]))) {
             gesturesRequested = on
             lastGesture = nil
@@ -727,7 +745,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     func startMotion() {
-        guard !motionActive, isConnected, status.settings.hasStatus else { return }
+        guard extraFeatures, !motionActive, isConnected, status.settings.hasStatus else { return }
         centerMotion()
         sendMessage(SppMessage(messageId: .sensor, payload: Data([6])))
         guard sendMessage(SppMessage(messageId: .sensor, payload: Data([0]))) else { return }
@@ -762,7 +780,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
 
     func refreshFocus(ending: Bool = false) {
         guard canControl, rfcommChannel != nil else { return }
-        let front = ending || appPresets.isEmpty ? nil : NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        let front = ending || !extraFeatures || appPresets.isEmpty ? nil : NSWorkspace.shared.frontmostApplication?.bundleIdentifier
         guard let preset = focusEQ.change(to: front, rules: appPresets, current: status.equalizerPreset) else { return }
         // Switch to the existing preset by index, including when restoring Custom.
         let wire = UInt8(preset == .custom ? 7 : preset.rawValue)
@@ -779,6 +797,12 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         batteryRefreshTask?.cancel()
         batteryRefreshTask = nil
         batteryRefresh = BatteryRefreshSchedule()
+        endExtraSession()
+    }
+
+    // Stop only temporary features. Preserve the phone link, stored app rules
+    // and the settings the user has written to the earbuds.
+    private func endExtraSession() {
         refreshFocus(ending: true)
         focusEQ = FocusEQ()
         stopMotion()

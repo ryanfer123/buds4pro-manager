@@ -7,7 +7,7 @@ Check batteries, switch noise control and adjust nine-band EQ from the Mac menu 
 **Buds4 Pro (SM-R640)** has been tested on hardware. **Buds4 (SM-R540)** support is experimental as of version 1.3.0. It starts in battery-only mode. [See model differences](#compatibility-and-limits).
 
 <p align="center">
-  <img src="Docs/MyBuds-Quick.png" width="43%" alt="Noise control, ANC strength, batteries and quick actions in dark mode">
+  <img src="Docs/MyBuds-Quick.png" width="43%" alt="Noise control, ANC strength, batteries and EQ in dark mode">
   <img src="Docs/MyBuds-Standard.png" width="43%" alt="Standard Buds4 in light mode with three ambient volume levels">
 </p>
 
@@ -31,7 +31,7 @@ The connection screen shows the last pair MyBuds recognized. It remembers only t
 
 ## Download MyBuds
 
-[MyBuds website](https://mybuds-mac.vercel.app/) · [Download the 1.3.1 DMG](https://github.com/ryanfer123/samsungbuds-manager/releases/download/v1.3.1/MyBuds-1.3.1-macOS-arm64.dmg) · [Release notes and SHA-256](https://github.com/ryanfer123/samsungbuds-manager/releases/tag/v1.3.1)
+[MyBuds website](https://mybuds-mac.vercel.app/) · [Download the 1.4.0 DMG](https://github.com/ryanfer123/samsungbuds-manager/releases/download/v1.4.0/MyBuds-1.4.0-macOS-arm64.dmg) · [Release notes and SHA-256](https://github.com/ryanfer123/samsungbuds-manager/releases/tag/v1.4.0)
 
 For Apple silicon and macOS 14 or later. Quit any running copy, open the disk image and drag MyBuds into Applications. Eject the disk image, then open MyBuds from Applications. The app is ad-hoc signed and has no Apple notarization. macOS may block it on first launch. You can also build it locally below.
 
@@ -66,7 +66,7 @@ Quit the old app, then replace `BudsPanel.app` in Applications with `MyBuds.app`
 
 ### Open when Buds connect
 
-On **macOS 26 Tahoe or later**, use Apple’s Shortcuts app. Open the MyBuds menu and choose **Open on connection…** when disconnected, or **All Settings → Open on connection** when connected. The guide opens Shortcuts; you choose the paired earbuds and create the automation on that Mac.
+On **macOS 26 Tahoe or later**, use Apple’s Shortcuts app. Open the MyBuds menu and choose **Open on connection…** when disconnected, or **All Settings → Mac preferences → Open on connection** when connected. The guide opens Shortcuts; you choose the paired earbuds and create the automation on that Mac.
 
 1. Create a shortcut in **Shortcuts**, add **Open App**, and select **MyBuds**. If MyBuds isn’t listed, move it to Applications and open it once.
 2. Search the action library for **Bluetooth**. Add **Bluetooth** under **Automation**, not **Set Bluetooth**.
@@ -79,7 +79,7 @@ On **macOS 26 Tahoe or later**, use Apple’s Shortcuts app. Open the MyBuds men
 
 [Apple’s Shortcuts automation guide](https://support.apple.com/guide/shortcuts-mac/add-automations-apdfbdbd7123/mac) has more details. This feature is separate from **Launch at login**, which does not wait for your earbuds.
 
-Apple-signed builds can use **All Settings → Built-in connection watcher** instead. If macOS asks, authorize it in **System Settings → General → Login Items & Extensions**. Ad-hoc builds do not offer this switch; use Shortcuts instead of changing your security settings. Use either method, not both. To disable the built-in watcher when disconnected, right-click the MyBuds icon or use Login Items & Extensions.
+Apple-signed builds can use **All Settings → Mac preferences → Built-in connection watcher** instead. If macOS asks, authorize it in **System Settings → General → Login Items & Extensions**. Ad-hoc builds do not offer this switch; use Shortcuts instead of changing your security settings. Use either method, not both. To disable the built-in watcher when disconnected, right-click the MyBuds icon or use Login Items & Extensions.
 
 ### Bluetooth permission on macOS
 
@@ -87,19 +87,27 @@ An unchanged authorized copy normally reconnects without asking again. The defau
 
 For repeat builds, pass an existing, consistent Apple code-signing identity. Set `CODE_SIGN_IDENTITY` to its exact name or certificate fingerprint before running `bash build.sh`. The script uses the selected identity and verifies the result. It never installs a certificate or modifies privacy settings. See [Apple’s explanation of signing requirements](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements) and [Bluetooth authorization](https://developer.apple.com/documentation/corebluetooth/cbmanager/authorization-swift.type.property).
 
+## Extra features
+
+The quick panel shows battery levels, noise control, strength and EQ. Open **All Settings** for playback gestures, Find earbuds and Mac & Galaxy phone. **Mac preferences** groups launch, menu bar and battery alert options.
+
+Turn on **All Settings → Extra features** for quick shortcuts, app-specific EQ, motion, experimental gaming and head gestures, advanced sound and call controls, and **About → Copy diagnostics**. [See the switch](Docs/MyBuds-Extras.png).
+
+The switch starts off, including after an upgrade. Saved EQ rules pause until you enable it. Turning it off again ends temporary motion, gesture and gaming sessions and pauses app presets. Your rules, earbud settings and Mac & Galaxy phone preferences are preserved.
+
 ## What works
 
-The table describes the Pro model. See the [standard model limits](#compatibility-and-limits) below.
+The table covers the Pro model with Extra features enabled. See the [standard model limits](#compatibility-and-limits) below.
 
 | Area | Controls and behavior |
 | --- | --- |
-| Power | Left, right and case levels, charging indicators and wearing status. Battery and charging update automatically while connected, even with the panel closed. The panel uses updates pushed by the Buds and checks for fresh readings in the background when none arrive. Select **Refresh** in the Battery section to send one immediate request if a reading looks stuck. **Requested** means the request was sent, not that a new level has arrived. When neither earbud is docked the case may repeat an old percentage, labeled Last reported. Open the lid with an earbud inside to get a fresh case reading. A dash means no level is available. |
+| Power | Left, right and case levels, charging indicators and wearing status. Battery and charging update automatically while connected, even with the panel closed. The panel uses updates pushed by the Buds and checks for fresh readings in the background when none arrive. Click the refresh arrow beside **Connected** to send one immediate request if a reading looks stuck. **Requested** means the request was sent, not that a new level has arrived. When neither earbud is docked the case may repeat an old percentage, labeled Last reported. Open the lid with an earbud inside to get a fresh case reading. A dash means no level is available. |
 | Noise control | Off, Ambient, Adaptive and ANC. Drag the five-stop slider or use the step buttons. The Buds can reject modes while unworn. |
 | Sound | Presets, nine-band custom EQ, balance, adaptive EQ and volume, voice detect, siren detection, ambient customization and call settings. |
 | App presets | In EQ, choose a running app and a preset. While that app is in front, the preset affects all Mac audio. The previous preset is restored on leaving unless manually changed. An abrupt disconnection can leave the last preset active. |
 | Earbud controls | Pinch, hold, swipe, left and right assignments, noise cycles and auto-pause. Assistant and app actions depend on host support. |
 | Motion | Start a local 60-second preview of relative rotation, recenter or stop. Leaving the page stops the stream. No motion history is saved. |
-| Low battery alerts | Optional macOS notifications for fresh, noncharging earbud or case readings at 15% or less. Enable in **All Settings**. No alerts for last-reported case levels. |
+| Low battery alerts | Optional macOS notifications for fresh, noncharging earbud or case readings at 15% or less. Enable in **All Settings → Mac preferences**. No alerts for last-reported case levels. |
 | Utilities | Local finder, fit test and firmware version. Remove both earbuds before using the finder. Its sound stops on exit or after 15 seconds. |
 
 ## Mac and Galaxy phone
@@ -153,8 +161,8 @@ Want to help test? [Open a GitHub issue](https://github.com/ryanfer123/samsungbu
 ## Development and privacy
 
 - From 1.3.1, **Copy diagnostics** includes the model, firmware when recognized, app and macOS versions, and recent connection events. Bluetooth names, service names, installation paths, serial numbers and raw device bytes are excluded. The app keeps up to 400 events in memory and copies a report only on request. Review reports before sharing. Older builds can include private information.
-- The 1.3.1 app and helper use Hardened Runtime. Ad-hoc signing does not establish publisher identity. Check the release checksum against the DMG. In Terminal, run `shasum -a 256 ~/Downloads/MyBuds-1.3.1-macOS-arm64.dmg` and compare the result with the release’s SHA-256 file.
-- `bash test.sh` runs offline packet, state, profile, battery refresh timing, charging and slider tests.
+- The 1.4.0 app and helper use Hardened Runtime. Ad-hoc signing does not establish publisher identity. Check the release checksum against the DMG. In Terminal, run `shasum -a 256 ~/Downloads/MyBuds-1.4.0-macOS-arm64.dmg` and compare the result with the release’s SHA-256 file.
+- `bash test.sh` runs offline packet, state, profile, battery refresh timing, charging, slider and preference tests.
 - `MyBuds.app/Contents/MacOS/MyBuds --preview .build/previews` renders sample screens without a Bluetooth session.
 - Quit a running copy before using `MyBuds.app/Contents/MacOS/MyBuds --probe` to inspect a paired device for ten seconds. Append `--capture .build/live` for live renders. Live captures may show your Bluetooth name and personal preferences. Review them before sharing.
 - `bash Tools/artwork.sh` regenerates the icon and original fallback illustration from the drawing code. All required artwork is checked in.
@@ -164,7 +172,7 @@ Want to help test? [Open a GitHub issue](https://github.com/ryanfer123/samsungbu
 
 The static site in `site/` is served by Vercel. The preview and EQ demo run locally in the browser without device permissions. **Check your download** reads the selected file only if its size matches the release, then compares a SHA-256 digest locally. The site’s content security policy blocks script-initiated network connections. The website and GitHub still receive ordinary page and download requests.
 
-For each release, update the versioned links, digest and byte count in `site/index.html`, then run `node Tests/site.mjs path/to/MyBuds-1.3.1-macOS-arm64.dmg` on the downloaded release with Node 20 or later. Use the actual release filename.
+For each release, update the versioned links, digest and byte count in `site/index.html`, then run `node Tests/site.mjs path/to/MyBuds-1.4.0-macOS-arm64.dmg` on the downloaded release with Node 20 or later. Use the actual release filename.
 
 ## Credits and license
 
@@ -176,6 +184,6 @@ The Mac and Galaxy phone feature draws on [id6917824’s multipoint research and
 
 The SM-R540 implementation references the [Buds4 device specification](https://github.com/timschneeb/GalaxyBudsClient/blob/89fb91e2c8e6a05975691f2133b750cfb4a1fce8/GalaxyBudsClient/Model/Specifications/Buds4DeviceSpec.cs), the [shorter Buds4 status test](https://github.com/timschneeb/GalaxyBudsClient/blob/89fb91e2c8e6a05975691f2133b750cfb4a1fce8/GalaxyBudsClient.Tests/Buds4Pro/ExtendedStatusUpdateTests.cs) and [Samsung’s feature matrix](https://image-us.samsung.com/us/wearables/galaxy-buds4/images/Buds4_Series_Available_Features_by_Device.pdf).
 
-Product photography included in the 1.3.1 download and shown in the UI previews and website belongs to Samsung Electronics. The optional script references Samsung’s [Buds4](https://www.samsung.com/us/audio-sound/galaxy-buds4/), [Buds4 Pro](https://www.samsung.com/us/audio-sound/galaxy-buds4-pro/) and [UK black Pro](https://www.samsung.com/uk/audio-sound/galaxy-buds/galaxy-buds4-pro-black-sm-r640nzkaeub/) galleries. Samsung images are outside the project’s MIT license.
+Product photography included in the 1.4.0 download and shown in the UI previews and website belongs to Samsung Electronics. The optional script references Samsung’s [Buds4](https://www.samsung.com/us/audio-sound/galaxy-buds4/), [Buds4 Pro](https://www.samsung.com/us/audio-sound/galaxy-buds4-pro/) and [UK black Pro](https://www.samsung.com/uk/audio-sound/galaxy-buds/galaxy-buds4-pro-black-sm-r640nzkaeub/) galleries. Samsung images are outside the project’s MIT license.
 
 Buds4 series interoperability work also drew on local analysis of Samsung Galaxy Wearable and the separate Galaxy Buds plugin (`com.samsung.accessory.budsunitemgr`, version 9.0.10.3700) using [JADX](https://github.com/skylot/jadx), plus tests on paired hardware. The repository contains the Swift implementation. Samsung and Galaxy Buds are trademarks of Samsung Electronics. This is an independent project with no Samsung affiliation or endorsement.

@@ -13,7 +13,7 @@ struct SoundAncView: View {
 
     var body: some View {
         DetailPage(title: "Sound & ANC", onBack: onBack) {
-            if let pair = status.settings.effects {
+            if bluetooth.extraFeatures, let pair = status.settings.effects {
                 GlassSection(title: "Media playback") {
                     GlassToggleRow(title: "Boost dialogue", isOn: pair.first) { bluetooth.setEffect(dialogue: $0) }
                     GlassToggleRow(title: "Loudness normalization", isOn: pair.second) { bluetooth.setEffect(loudness: $0) }
@@ -28,21 +28,23 @@ struct SoundAncView: View {
                 GlassDivider()
                 conversationsSection
             }
-            GlassDivider()
-            callsSection
-            GlassDivider()
-            GlassSection(title: "Automatic adjustments") {
-                GlassToggleRow(title: "Adaptive volume", isOn: status.settings.adaptiveVolume) {
-                    bluetooth.setOption(.adaptiveVolume, $0)
-                }
-                if bluetooth.connectedModel == .buds4Pro {
-                    GlassToggleRow(title: "Siren detection", isOn: status.settings.siren) {
-                        bluetooth.setOption(.siren, $0)
+            if bluetooth.extraFeatures {
+                GlassDivider()
+                callsSection
+                GlassDivider()
+                GlassSection(title: "Automatic adjustments") {
+                    GlassToggleRow(title: "Adaptive volume", isOn: status.settings.adaptiveVolume) {
+                        bluetooth.setOption(.adaptiveVolume, $0)
                     }
-                }
-                if status.settings.response != nil {
-                    GlassToggleRow(title: "Reduce loud sounds", isOn: status.settings.loudReduction) {
-                        bluetooth.setOption(.noiseMonitor, $0)
+                    if bluetooth.connectedModel == .buds4Pro {
+                        GlassToggleRow(title: "Siren detection", isOn: status.settings.siren) {
+                            bluetooth.setOption(.siren, $0)
+                        }
+                    }
+                    if status.settings.response != nil {
+                        GlassToggleRow(title: "Reduce loud sounds", isOn: status.settings.loudReduction) {
+                            bluetooth.setOption(.noiseMonitor, $0)
+                        }
                     }
                 }
             }
@@ -71,7 +73,7 @@ struct SoundAncView: View {
             AncStrengthStepper(level: status.ambientSoundVolume, count: (bluetooth.connectedModel?.maxAmbientVolume ?? 4) + 1, label: "Ambient volume") {
                 bluetooth.setAmbientVolume($0)
             }.padding(.horizontal, 8)
-            if bluetooth.connectedModel == .buds4Pro {
+            if bluetooth.connectedModel == .buds4Pro && (bluetooth.extraFeatures || status.ambientCustomEnabled) {
                 GlassToggleRow(title: "Customize ambient sound",
                                isOn: status.ambientCustomEnabled) {
                     bluetooth.setCustomAmbient(enabled: $0, left: status.ambientCustomLeft,
@@ -108,8 +110,8 @@ struct SoundAncView: View {
     }
 
     private var conversationsSection: some View {
-        GlassSection(title: "Conversations") {
-            GlassToggleRow(title: "Detect conversations",
+        GlassSection {
+            GlassToggleRow(title: "Voice detect", icon: "mic.fill", subtitle: "Switch to ambient sound when you speak",
                            isOn: status.detectConversations) { bluetooth.setDetectConversations($0) }
             if status.detectConversations {
                 GlassRow(title: "Duration") {

@@ -45,12 +45,12 @@ if (window.crypto?.subtle) {
     const file = fileInput.files[0];
     result.textContent = '';
     if (!file) return;
-    const mismatch = 'This file does not match MyBuds 1.3.1. Leave it closed and download the DMG again.';
+    const mismatch = 'This file does not match MyBuds 1.4.0. Leave it closed and download the DMG again.';
     result.textContent = 'Checking…';
     try {
       const matches = await matchesRelease(file, Number(digest.dataset.bytes), digest.textContent);
       if (file !== fileInput.files[0]) return;
-      result.textContent = matches ? 'Checksum matches the MyBuds 1.3.1 release.' : mismatch;
+      result.textContent = matches ? 'Checksum matches the MyBuds 1.4.0 release.' : mismatch;
     } catch {
       if (file === fileInput.files[0]) result.textContent = 'Couldn’t read this file. Choose the DMG again.';
     }

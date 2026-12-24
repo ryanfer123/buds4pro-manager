@@ -27,8 +27,10 @@ struct AboutView: View {
                 GlassDivider()
                 fitTestSection
             }
-            GlassDivider()
-            diagnosticsSection
+            if bluetooth.extraFeatures {
+                GlassDivider()
+                diagnosticsSection
+            }
         }
         .onAppear { bluetooth.requestAboutInfo() }
         .onDisappear { if fitTestActive { bluetooth.setFitTest(active: false) } }
@@ -48,8 +50,10 @@ struct AboutView: View {
             }
             infoRow("Model number", value: bluetooth.connectedModel?.modelNumber ?? "—")
             infoRow("Finish", value: status.deviceColor.displayName)
-            GlassToggleRow(title: "Seamless earbud connection", subtitle: "Allow other paired devices to connect", isOn: status.seamlessConnectionEnabled) {
-                bluetooth.setSeamlessConnection($0)
+            if bluetooth.connectedModel != .buds4Pro {
+                GlassToggleRow(title: "Seamless earbud connection", subtitle: "Allow other paired devices to connect", isOn: status.seamlessConnectionEnabled) {
+                    bluetooth.setSeamlessConnection($0)
+                }
             }
         }
     }

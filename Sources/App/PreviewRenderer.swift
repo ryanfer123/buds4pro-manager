@@ -43,6 +43,21 @@ enum PreviewRenderer {
                 custom.status.customEqualizerBands = [-10, -5, 0, 2, 3, 4, 7, 8, 10]
                 render(EqualizerView(bluetooth: custom, onBack: {}, hoveredBand: 8).modifier(PanelChrome()),
                        name: "custom-hover-\(suffix)", appearance: appearance, into: directory)
+                let expanded = BluetoothManager()
+                expanded.enterDemoMode(extras: true)
+                expanded.multipoint.preview(.confirmed)
+                render(MenuPopoverView(bluetooth: expanded) {},
+                       name: "extra-quick-\(suffix)", appearance: appearance, into: directory)
+                render(DashboardView(bluetooth: expanded).modifier(PanelChrome()),
+                       name: "extra-dashboard-\(suffix)", appearance: appearance, into: directory)
+                render(SoundAncView(bluetooth: expanded) {}.modifier(PanelChrome()),
+                       name: "extra-sound-\(suffix)", appearance: appearance, into: directory)
+                render(EarbudControlsView(bluetooth: expanded) {}.modifier(PanelChrome()),
+                       name: "extra-controls-\(suffix)", appearance: appearance, into: directory)
+                render(EqualizerView(bluetooth: expanded) {}.modifier(PanelChrome()),
+                       name: "extra-equalizer-\(suffix)", appearance: appearance, into: directory)
+                render(AboutView(bluetooth: expanded) {}.modifier(PanelChrome()),
+                       name: "extra-about-\(suffix)", appearance: appearance, into: directory)
                 let dual = BluetoothManager()
                 dual.enterDemoMode()
                 bluetooth.multipoint.preview(.confirmed)

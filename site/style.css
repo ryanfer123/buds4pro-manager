@@ -37,7 +37,7 @@ h1 { font-size:clamp(50px,6.16vw,83px); margin:24px 0 25px }
 .models span { font-weight:400 }
 .demo-link,.notice a,.checksum { text-decoration:underline; text-underline-offset:3px; text-decoration-color:#6c86ab90 }
 .preview { width:clamp(305px,min(37svh,27vw),374px); margin-right:6%; display:grid; place-items:center; position:relative; isolation:isolate }
-.panel { width:100%; position:relative; border-radius:7.25%/4.15%; box-shadow:0 34px 58px -12px #03154762,0 6px 15px #122e582b; animation:rise .7s cubic-bezier(.2,.72,.32,1) }
+.panel { width:100%; position:relative; border-radius:7.25%/5.5%; box-shadow:0 34px 58px -12px #03154762,0 6px 15px #122e582b; animation:rise .7s cubic-bezier(.2,.72,.32,1) }
 .panel img,.stage img { width:100%; height:auto; vertical-align:middle }
 .panel img+img { position:absolute; inset:0; opacity:0; transition:opacity .28s }
 .light .panel img+img { opacity:1 }
