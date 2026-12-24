@@ -57,7 +57,7 @@ swiftc -parse-as-library \
   Sources/Views/PopoverView.swift \
   Sources/App/ConnectionAutoLaunch.swift \
   Sources/App/LaunchAtLogin.swift \
-  Sources/App/MenuBarPreferences.swift \
+  Sources/App/AppUpdates.swift Sources/App/MenuBarPreferences.swift \
   Sources/App/StatusBarController.swift \
   Sources/App/LowBatteryAlerts.swift \
   Sources/App/AppDelegate.swift \

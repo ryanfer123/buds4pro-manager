@@ -332,3 +332,43 @@ do {
     precondition(settings.bool(forKey: "buds4Pro.dualLink"))
     print("PASS · extras default off, persist across reads and preserve app presets and phone preference")
 }
+
+do {
+    let sample = #"{"tag_name":"v1.4.1","draft":false,"prerelease":false,"assets":[{"name":"MyBuds-1.4.1-macOS-arm64.dmg","state":"uploaded"},{"name":"MyBuds-1.4.1-macOS-arm64.dmg.sha256","state":"uploaded"}]}"#
+    func parse(_ input: String) -> String? { try? MyBudsRelease.parse(Data(input.utf8)) }
+    precondition(parse(sample) == "1.4.1")
+    for (original, replacement) in [(#""draft":false"#, #""draft":true"#), (#""prerelease":false"#, #""prerelease":true"#),
+                                    ("uploaded", "new"), (".sha256", ".txt"), ("1.4.1", "1.4.1-beta"),
+                                    ("1.4.1", "1.4.-1"), ("v1.4.1", "1.4.1"), ("1.4.1", "01.4.1")] {
+        precondition(parse(sample.replacingOccurrences(of: original, with: replacement)) == nil)
+    }
+    precondition(parse("not json") == nil)
+    precondition(MyBudsRelease.newer("1.10.0", than: "1.9.9"))
+    precondition(!MyBudsRelease.newer("1.4.0", than: "1.4.1"))
+    precondition(!MyBudsRelease.newer("1.4.1", than: "1.4.1"))
+    print("PASS · only complete stable MyBuds releases with a newer numeric version qualify")
+}
+
+MainActor.assumeIsolated {
+    let domain = "MyBudsTests.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: domain)!
+    defer { defaults.removePersistentDomain(forName: domain) }
+    let now = Date()
+    let updates = AppUpdates(defaults: defaults, installed: "1.4.0")
+    precondition(updates.due(at: now) && updates.notice == nil)
+    defaults.set(now, forKey: "updates.attempt")
+    precondition(!updates.due(at: now.addingTimeInterval(86399)))
+    precondition(updates.due(at: now.addingTimeInterval(86400)))
+    updates.record("1.4.1")
+    precondition(updates.notice == "1.4.1")
+    updates.skip()
+    let relaunched = AppUpdates(defaults: defaults, installed: "1.4.0")
+    precondition(relaunched.notice == nil && relaunched.available == "1.4.1")
+    relaunched.record("1.5.0")
+    precondition(relaunched.notice == "1.5.0")
+    precondition(AppUpdates(defaults: defaults, installed: "1.5.0").notice == nil)
+    relaunched.setAutomatic(false)
+    precondition(relaunched.notice == nil && !relaunched.due(at: now.addingTimeInterval(172800)))
+    precondition(!AppUpdates(defaults: defaults, installed: "1.4.0").automatic)
+    print("PASS · daily update schedule, per-version dismissal, opt-out and upgrade across launches")
+}

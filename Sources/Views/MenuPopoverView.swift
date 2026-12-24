@@ -3,6 +3,7 @@ import SwiftUI
 
 struct MenuPopoverView: View {
     @Bindable var bluetooth: BluetoothManager
+    var updates: AppUpdates = .shared
     let openDetail: () -> Void
     @State var equalizerHovered = false
     @State private var showOuter = false
@@ -83,6 +84,23 @@ struct MenuPopoverView: View {
                         }
                     } else if bluetooth.handedOffToPhone { handedOff }
                     else { disconnected }
+                    if let version = updates.notice {
+                        HStack(spacing: 8) {
+                            Image(systemName: "arrow.down.circle.fill").foregroundStyle(tint)
+                            Text("MyBuds \(version) available").fontWeight(.medium)
+                            Spacer(minLength: 0)
+                            Link("View update", destination: MyBudsRelease.page)
+                            Button { updates.skip() } label: {
+                                Image(systemName: "xmark").font(.caption.bold())
+                                    .frame(width: 24, height: 24).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain).foregroundStyle(.secondary)
+                            .help("Skip this version").accessibilityLabel("Skip this version")
+                        }
+                        .font(.callout)
+                        .padding(.leading, 12).padding(.trailing, 6).padding(.vertical, 6)
+                        .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+                    }
                     footer
                 }.padding(16).frame(width: 374)
             }

@@ -5,6 +5,7 @@ import SwiftUI
 /// a hairline between them. Requests the info on appear.
 struct AboutView: View {
     @Bindable var bluetooth: BluetoothManager
+    var updates: AppUpdates = .shared
     let onBack: () -> Void
 
     @State private var fitTestActive = false
@@ -88,7 +89,24 @@ struct AboutView: View {
             }
             .padding(.horizontal, 10)
             .padding(.bottom, 4)
-            infoRow("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Local build")
+            HStack {
+                Text("Version \(updates.installed)")
+                Spacer()
+                Button(updates.checking ? "Checking…" : "Check for updates") { updates.check(manual: true) }
+                    .disabled(updates.checking)
+            }.padding(.horizontal, 10).padding(.vertical, 5)
+            if let version = updates.available {
+                Link("View MyBuds \(version) on GitHub", destination: MyBudsRelease.page)
+                    .padding(.horizontal, 10)
+            }
+            if updates.failed {
+                GlassFootnote(text: "Couldn’t check for updates. Try again later.")
+            } else if updates.checked && updates.available == nil && !updates.checking {
+                GlassFootnote(text: "MyBuds is up to date.")
+            }
+            GlassToggleRow(title: "Automatically check for updates", subtitle: "Once a day on GitHub", isOn: updates.automatic) {
+                updates.setAutomatic($0)
+            }
         }
     }
 

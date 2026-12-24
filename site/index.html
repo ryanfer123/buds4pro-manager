@@ -33,14 +33,15 @@
 </header>
 <section class="hero wrap" aria-labelledby="intro">
   <div class="pitch">
-    <a class="release" href="https://github.com/ryanfer123/samsungbuds-manager/releases/tag/v1.4.0"><i aria-hidden="true"></i> MyBuds 1.4.0 <span></span> Release notes <svg aria-hidden="true"><use href="#external"/></svg></a>
+    <a class="release" href="https://github.com/ryanfer123/samsungbuds-manager/releases/tag/v1.4.1"><i aria-hidden="true"></i> MyBuds 1.4.1 <span></span> Release notes <svg aria-hidden="true"><use href="#external"/></svg></a>
     <h1 id="intro">Galaxy Buds.<br>Meet your Mac.</h1>
     <p>Check batteries, adjust noise cancellation and tune your sound from the Mac menu bar.</p>
     <div class="actions">
-      <a class="primary" href="https://github.com/ryanfer123/samsungbuds-manager/releases/download/v1.4.0/MyBuds-1.4.0-macOS-arm64.dmg"><svg aria-hidden="true"><use href="#download"/></svg> Download for Mac</a>
+      <a class="primary" href="https://github.com/ryanfer123/samsungbuds-manager/releases/download/v1.4.1/MyBuds-1.4.1-macOS-arm64.dmg"><svg aria-hidden="true"><use href="#download"/></svg> Download for Mac</a>
       <a class="help" href="#install">How to install <svg aria-hidden="true"><use href="#chevron"/></svg></a>
     </div>
     <div class="requires">Free · DMG · 4.2 MB · Apple silicon · macOS 14+</div>
+    <a class="upgrade" href="#install">On 1.4.0 or earlier? Update to get release alerts <svg aria-hidden="true"><use href="#chevron"/></svg></a>
     <a class="models" href="#models">Galaxy Buds4 Pro <span>and</span> Buds4 preview <svg aria-hidden="true"><use href="#chevron"/></svg></a>
   </div>
   <div class="preview">
@@ -134,20 +135,21 @@
     <div>
       <h2 id="install-title">Install on Mac</h2>
       <p>Apple silicon · macOS 14 or later</p>
-      <a class="primary" href="https://github.com/ryanfer123/samsungbuds-manager/releases/download/v1.4.0/MyBuds-1.4.0-macOS-arm64.dmg"><svg aria-hidden="true"><use href="#download"/></svg>Download the DMG</a>
-      <a class="checksum" href="https://github.com/ryanfer123/samsungbuds-manager/releases/download/v1.4.0/MyBuds-1.4.0-macOS-arm64.dmg.sha256">SHA-256 checksum</a>
+      <a class="primary" href="https://github.com/ryanfer123/samsungbuds-manager/releases/download/v1.4.1/MyBuds-1.4.1-macOS-arm64.dmg"><svg aria-hidden="true"><use href="#download"/></svg>Download the DMG</a>
+      <a class="checksum" href="https://github.com/ryanfer123/samsungbuds-manager/releases/download/v1.4.1/MyBuds-1.4.1-macOS-arm64.dmg.sha256">SHA-256 checksum</a>
     </div>
     <div>
+      <p class="update-note"><strong>Updating from 1.4.0 or earlier?</strong> Install 1.4.1 once to see future updates in MyBuds. Your preferences carry over.</p>
       <ol>
         <li>Quit any older copy. Open the DMG, drag MyBuds into Applications and eject the disk image.</li>
         <li>Pair your Buds in System Settings → Bluetooth.</li>
         <li>Open MyBuds from Applications and allow Bluetooth access. Click the earbuds in your menu bar.</li>
       </ol>
-      <p class="notice">MyBuds is ad-hoc signed and has no Apple notarization. macOS may block the first launch. You can also <a href="https://github.com/ryanfer123/samsungbuds-manager/tree/v1.4.0#build-and-open">build from source</a>.</p>
+      <p class="notice">MyBuds is ad-hoc signed and has no Apple notarization. macOS may block the first launch. You can also <a href="https://github.com/ryanfer123/samsungbuds-manager/tree/v1.4.1#build-and-open">build from source</a>.</p>
       <details id="verify">
         <summary>Check your download</summary>
-        <p>Compare the DMG with the SHA-256 checksum for MyBuds 1.4.0. Your browser checks the file on this device. Nothing is uploaded.</p>
-        <code id="digest" data-bytes="4211579">551ed4f88307bb0301cdd544d263b87a1bb425af9d24f31d90c4e67596cfce47</code>
+        <p>Compare the DMG with the SHA-256 checksum for MyBuds 1.4.1. Your browser checks the file on this device. Nothing is uploaded.</p>
+        <code id="digest" data-bytes="4248017">87a3e0ac30e2fa0143eb4a4d5297779027fe41e91885fb1297d61f2c0cffc99d</code>
         <div id="checker" hidden>
           <label for="local-file">Choose the downloaded DMG</label>
           <input id="local-file" type="file" accept=".dmg">
@@ -161,7 +163,7 @@
       </details>
       <details>
         <summary>What stays on my Mac?</summary>
-        <p>MyBuds uses your paired Bluetooth connection. Presets and preferences stay on your Mac. Copy diagnostics puts a report on the clipboard for you to review and share. Reports exclude Bluetooth names, local paths and raw device bytes.</p>
+        <p>MyBuds uses your paired Bluetooth connection. Presets and preferences stay on your Mac. MyBuds checks GitHub daily for new releases without sending earbud details. You can turn off checks in All Settings → About. Copy diagnostics puts a report on the clipboard for you to review and share. Reports exclude Bluetooth names, local paths and raw device bytes.</p>
       </details>
       <details>
         <summary>Why does Bluetooth ask again?</summary>
@@ -174,8 +176,20 @@
 <footer class="wrap">
   <a class="brand" href="#top"><img width="34" height="34" src="img/icon.png" alt="">MyBuds</a>
   <p>Independent open-source project by Ryan Fernandes. No Samsung affiliation.<br>Galaxy Buds and product photography belong to Samsung Electronics.</p>
+  <a href="https://github.com/ryanfer123/samsungbuds-manager/blob/main/CONTRIBUTING.md" id="contribute">Contribute</a>
   <a href="https://github.com/ryanfer123/samsungbuds-manager#credits-and-license">Credits</a>
   <a href="https://github.com/ryanfer123/samsungbuds-manager/issues">Support</a>
 </footer>
+<aside id="invite" hidden popover="auto" aria-labelledby="invite-title">
+  <button type="button" popovertarget="invite" popovertargetaction="hide" aria-label="Dismiss contributor invitation">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg>
+  </button>
+  <h2 id="invite-title">Help test more Galaxy Buds</h2>
+  <p>Own Buds3 or Buds3 Pro? Help us add support. If you have Buds4, try the preview and tell us what works.</p>
+  <div>
+    <a href="https://github.com/ryanfer123/samsungbuds-manager/issues/new?template=model-test.md">Join testing <svg aria-hidden="true"><use href="#external"/></svg></a>
+    <a href="https://github.com/ryanfer123/samsungbuds-manager/blob/main/CONTRIBUTING.md#contribute-code">Contribute code <svg aria-hidden="true"><use href="#external"/></svg></a>
+  </div>
+</aside>
 </body>
 </html>

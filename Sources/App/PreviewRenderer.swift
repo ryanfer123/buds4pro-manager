@@ -88,6 +88,14 @@ enum PreviewRenderer {
                 let disconnected = BluetoothManager()
                 disconnected.enterDemoMode()
                 disconnected.isConnected = false
+                let updates = AppUpdates(defaults: nil, installed: "1.4.1")
+                updates.record("1.5.0")
+                render(MenuPopoverView(bluetooth: bluetooth, updates: updates) {},
+                       name: "update-\(suffix)", appearance: appearance, into: directory)
+                render(MenuPopoverView(bluetooth: disconnected, updates: updates) {},
+                       name: "update-disconnected-\(suffix)", appearance: appearance, into: directory)
+                render(AboutView(bluetooth: bluetooth, updates: updates) {}.modifier(PanelChrome()),
+                       name: "update-about-\(suffix)", appearance: appearance, into: directory)
                 render(MenuPopoverView(bluetooth: disconnected) {},
                        name: "disconnected-\(suffix)", appearance: appearance, into: directory)
                 render(ShortcutsSetupView(supportsBluetoothAutomation: true) {}.modifier(PanelChrome()),

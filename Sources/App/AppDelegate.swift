@@ -89,6 +89,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if openSettings { self?.statusBarController?.openDetailWindow() }
             }
         }
+        AppUpdates.shared.check()
+        let updatesTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { _ in
+            MainActor.assumeIsolated { AppUpdates.shared.check() }
+        }
+        updatesTimer.tolerance = 300
         startObservingStatus()
         observeSleepAndWake()
 
